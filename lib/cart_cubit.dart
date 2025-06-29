@@ -77,6 +77,21 @@ class CartCubit extends Cubit<CartState> {
     await loadCart();
   }
 
+  Future<void> removeAllFromCart(int productId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? cartJson = prefs.getString('cartItems');
+    List<Map<String, dynamic>> cartItems = [];
+    if (cartJson != null) {
+      cartItems =
+          (json.decode(cartJson) as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
+    }
+    cartItems.removeWhere((item) => item['id'] == productId);
+    await prefs.setString('cartItems', json.encode(cartItems));
+    await loadCart();
+  }
+
   Future<void> clearCart() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('cartItems', json.encode([]));

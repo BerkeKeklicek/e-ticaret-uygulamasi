@@ -181,7 +181,7 @@ class _CartScreenState extends State<CartScreen> {
                                         onPressed: () {
                                           context
                                               .read<CartCubit>()
-                                              .removeFromCart(item['id']);
+                                              .removeAllFromCart(item['id']);
                                           ScaffoldMessenger.of(
                                             context,
                                           ).showSnackBar(
