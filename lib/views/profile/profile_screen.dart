@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:eticaret/login_screen.dart';
-import 'package:eticaret/update_profile_overlay.dart';
+import 'package:provider/provider.dart';
+import 'package:eticaret/views/auth/login_screen.dart';
+import 'package:eticaret/views/profile/update_profile_overlay.dart';
 import 'dart:convert';
-import 'package:eticaret/user_service.dart';
+import '../../viewmodels/profile_viewmodel.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -17,81 +19,38 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class ProfileScreenState extends State<ProfileScreen> {
-  String _userName = '';
-  String _userSurname = '';
-  String _userEmail = '';
   List<Map<String, dynamic>> _orderHistory = [];
   bool _isOrderHistoryExpanded = false;
-  bool _isLoggedIn = false;
-  bool _isLoadingLogout = false;
-  final UserService _userService = UserService();
 
   @override
   void initState() {
     super.initState();
-    _loadUserProfileAndOrders();
+    _loadOrderHistory();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _loadUserProfileAndOrders();
-  }
-
-  Future<void> _loadUserProfileAndOrders() async {
-    final loggedInEmail = await _userService.getLoggedInUser();
-    setState(() {
-      _isLoggedIn = loggedInEmail != null;
-    });
+  Future<void> _loadOrderHistory() async {
     final prefs = await SharedPreferences.getInstance();
-    if (_isLoggedIn) {
-      setState(() {
-        _userName = prefs.getString('name') ?? 'Ad';
-        _userSurname = prefs.getString('surname') ?? 'Soyad';
-        _userEmail = prefs.getString('email') ?? 'e-posta@ornek.com';
-        final String? orderHistoryJson = prefs.getString(
-          'orderHistory_${loggedInEmail?.toLowerCase()}',
-        );
-        if (orderHistoryJson != null) {
-          _orderHistory =
-              (json.decode(orderHistoryJson) as List)
-                  .map((e) => e as Map<String, dynamic>)
-                  .toList();
-        } else {
-          _orderHistory = [];
-        }
-      });
+    final String? orderHistoryJson = prefs.getString('orderHistory');
+    if (orderHistoryJson != null) {
+      _orderHistory =
+          (json.decode(orderHistoryJson) as List)
+              .map((e) => e as Map<String, dynamic>)
+              .toList();
     } else {
-      setState(() {
-        _userName = '';
-        _userSurname = '';
-        _userEmail = '';
-        _orderHistory = [];
-      });
+      _orderHistory = [];
     }
   }
 
   void refreshProfileData() {
-    _loadUserProfileAndOrders();
+    _loadOrderHistory();
   }
 
   Future<void> _logout() async {
-    setState(() {
-      _isLoadingLogout = true;
-    });
-    await _userService.logout();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('isGuest', false);
-    await prefs.remove('name');
-    await prefs.remove('surname');
-    await prefs.remove('email');
-    await prefs.remove('phone');
-    await prefs.remove('aboutMe');
-    await prefs.remove('orderHistory');
-    await prefs.remove('dob');
-    setState(() {
-      _isLoadingLogout = false;
-    });
+    final authViewModel = context.read<AuthViewModel>();
+    final profileViewModel = context.read<ProfileViewModel>();
+
+    await profileViewModel.logout();
+
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -132,9 +91,7 @@ class ProfileScreenState extends State<ProfileScreen> {
       context: context,
       useSafeArea: true,
       builder: (BuildContext context) {
-        return UpdateProfileOverlay(
-          onProfileUpdated: _loadUserProfileAndOrders,
-        );
+        return UpdateProfileOverlay(onProfileUpdated: refreshProfileData);
       },
       barrierDismissible: true,
       barrierColor: Colors.black.withOpacity(0.6),
@@ -142,61 +99,57 @@ class ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> saveOrderHistory(List<Map<String, dynamic>> orders) async {
-    final loggedInEmail = await _userService.getLoggedInUser();
-    if (loggedInEmail == null) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      'orderHistory_${loggedInEmail.toLowerCase()}',
-      json.encode(orders),
-    );
+    await prefs.setString('orderHistory', json.encode(orders));
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(20.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          CircleAvatar(
-            radius: 60.r,
-            backgroundColor: const Color(0xFF6D5DF6).withOpacity(0.2),
-            child: Icon(
-              Icons.person,
-              size: 60.sp,
-              color: const Color(0xFF6D5DF6),
-            ),
-          ),
-          SizedBox(height: 15.h),
-          _isLoggedIn
-              ? Text(
-                '$_userName $_userSurname',
-                style: GoogleFonts.poppins(
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              )
-              : Text(
-                'Misafir Kullanıcı',
-                style: GoogleFonts.poppins(
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+    return Consumer<ProfileViewModel>(
+      builder: (context, profileViewModel, child) {
+        return SingleChildScrollView(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              CircleAvatar(
+                radius: 60.r,
+                backgroundColor: const Color(0xFF6D5DF6).withOpacity(0.2),
+                child: Icon(
+                  Icons.person,
+                  size: 60.sp,
+                  color: const Color(0xFF6D5DF6),
                 ),
               ),
-          SizedBox(height: 5.h),
-          if (_isLoggedIn)
-            Text(
-              _userEmail,
-              style: GoogleFonts.poppins(
-                fontSize: 16.sp,
-                color: Colors.grey.shade700,
-              ),
-            ),
-          SizedBox(height: 20.h),
-          _isLoggedIn
-              ? Card(
+              SizedBox(height: 15.h),
+              profileViewModel.currentUser != null
+                  ? Text(
+                    profileViewModel.currentUser!.name,
+                    style: GoogleFonts.poppins(
+                      fontSize: 24.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  )
+                  : Text(
+                    'Misafir Kullanıcı',
+                    style: GoogleFonts.poppins(
+                      fontSize: 24.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+              SizedBox(height: 5.h),
+              if (profileViewModel.currentUser != null)
+                Text(
+                  profileViewModel.currentUser!.email,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16.sp,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+              SizedBox(height: 20.h),
+              Card(
                 elevation: 5,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.r),
@@ -226,7 +179,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                           )
                           : ListView.builder(
                             shrinkWrap: true,
-                            physics: NeverScrollableScrollPhysics(),
+                            physics: const NeverScrollableScrollPhysics(),
                             itemCount:
                                 _isOrderHistoryExpanded
                                     ? _orderHistory.length
@@ -243,9 +196,9 @@ class ProfileScreenState extends State<ProfileScreen> {
                                   borderRadius: BorderRadius.circular(10.r),
                                 ),
                                 child: ExpansionTile(
-                                  leading: Icon(
+                                  leading: const Icon(
                                     Icons.receipt_long,
-                                    color: const Color(0xFF6D5DF6),
+                                    color: Color(0xFF6D5DF6),
                                   ),
                                   title: Text(
                                     'Sipariş ID: #${order['orderId'].substring(order['orderId'].length - 6)}',
@@ -361,105 +314,90 @@ class ProfileScreenState extends State<ProfileScreen> {
                             },
                           ),
                       if (_orderHistory.length > 2)
-                        Align(
-                          alignment: Alignment.center,
-                          child: TextButton(
-                            onPressed: () {
-                              setState(() {
-                                _isOrderHistoryExpanded =
-                                    !_isOrderHistoryExpanded;
-                              });
-                            },
-                            child: Text(
-                              _isOrderHistoryExpanded
-                                  ? 'Daha Az Göster'
-                                  : 'Daha Fazla Göster',
-                              style: GoogleFonts.poppins(
-                                color: const Color(0xFF6D5DF6),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15.sp,
-                              ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _isOrderHistoryExpanded =
+                                  !_isOrderHistoryExpanded;
+                            });
+                          },
+                          child: Text(
+                            _isOrderHistoryExpanded
+                                ? 'Daha Az Göster'
+                                : 'Daha Fazla Göster',
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFF6D5DF6),
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                     ],
                   ),
                 ),
-              )
-              : Container(),
-          SizedBox(height: 20.h),
-          if (_isLoggedIn)
-            Container(
-              constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
-              child: ElevatedButton(
-                onPressed: _showUpdateProfileOverlay,
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15.r),
-                  ),
-                  backgroundColor: const Color(0xFF6D5DF6),
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    vertical: 15.h,
-                    horizontal: 20.w,
-                  ),
-                ),
-                child: Text(
-                  'Hesap Bilgilerini Güncelle',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
               ),
-            ),
-          SizedBox(height: _isLoggedIn ? 20.h : 0),
-          Container(
-            constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
-            child: ElevatedButton(
-              onPressed:
-                  _isLoadingLogout
-                      ? null
-                      : () {
-                        if (_isLoggedIn) {
-                          _logout();
-                        } else {
-                          Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const LoginScreen(),
+              SizedBox(height: 20.h),
+              Container(
+                constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
+                child: ElevatedButton(
+                  onPressed:
+                      profileViewModel.isLoading
+                          ? null
+                          : _showUpdateProfileOverlay,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15.r),
+                    ),
+                    backgroundColor: const Color(0xFF6D5DF6),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                      vertical: 15.h,
+                      horizontal: 20.w,
+                    ),
+                  ),
+                  child:
+                      profileViewModel.isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text(
+                            'Profili Düzenle',
+                            style: GoogleFonts.poppins(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
                             ),
-                          );
-                        }
-                      },
-              style: ElevatedButton.styleFrom(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15.r),
+                          ),
                 ),
-                backgroundColor:
-                    _isLoggedIn ? Colors.redAccent : const Color(0xFF6D5DF6),
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(vertical: 15.h, horizontal: 20.w),
               ),
-              child:
-                  _isLoadingLogout
-                      ? CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 3.w,
-                      )
-                      : Text(
-                        _isLoggedIn
-                            ? 'Çıkış Yap'
-                            : 'Giriş Yapmak İçin Tıklayın',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-            ),
+              SizedBox(height: 20.h),
+              Container(
+                constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
+                child: ElevatedButton(
+                  onPressed: profileViewModel.isLoading ? null : _logout,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15.r),
+                    ),
+                    backgroundColor: Colors.redAccent,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                      vertical: 15.h,
+                      horizontal: 20.w,
+                    ),
+                  ),
+                  child:
+                      profileViewModel.isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text(
+                            'Çıkış Yap',
+                            style: GoogleFonts.poppins(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

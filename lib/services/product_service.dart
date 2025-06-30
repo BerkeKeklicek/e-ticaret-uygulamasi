@@ -1,10 +1,7 @@
-// ignore: unused_import
-// ignore_for_file: avoid_print
-
-// ignore: unused_import
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../models/product.dart';
 
 class ProductService {
   static const String _baseUrl = 'https://fakestoreapi.com';
@@ -32,41 +29,20 @@ class ProductService {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           print('🌐 API İsteği: ${options.method} ${options.path}');
-          print('📡 Headers: ${options.headers}');
           handler.next(options);
         },
         onResponse: (response, handler) {
           print(
             '✅ API Yanıtı: ${response.statusCode} ${response.requestOptions.path}',
           );
-          print('📊 Response Size: ${response.data.toString().length} bytes');
           handler.next(response);
         },
         onError: (error, handler) {
           print(
             '❌ API Hatası: ${error.response?.statusCode} ${error.requestOptions.path}',
           );
-          print('🔍 Hata Tipi: ${error.type}');
-          print('📝 Hata Mesajı: ${error.message}');
-          if (error.response != null) {
-            print('📄 Response Data: ${error.response!.data}');
-            print('📋 Response Headers: ${error.response!.headers}');
-          }
           handler.next(error);
         },
-      ),
-    );
-
-    _dio.interceptors.add(
-      RetryInterceptor(
-        dio: _dio,
-        logPrint: print,
-        retries: 3,
-        retryDelays: const [
-          Duration(seconds: 1),
-          Duration(seconds: 2),
-          Duration(seconds: 4),
-        ],
       ),
     );
   }
@@ -81,20 +57,8 @@ class ProductService {
         return 'Erişim reddedildi. Bu kaynağa erişim yetkiniz bulunmuyor.';
       case 404:
         return 'İstenen kaynak bulunamadı. URL\'yi kontrol edin.';
-      case 405:
-        return 'Bu HTTP metodu desteklenmiyor.';
-      case 408:
-        return 'İstek zaman aşımına uğradı. Lütfen tekrar deneyin.';
-      case 429:
-        return 'Çok fazla istek gönderildi. Lütfen biraz bekleyip tekrar deneyin.';
       case 500:
         return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
-      case 502:
-        return 'Sunucu geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.';
-      case 503:
-        return 'Servis geçici olarak kullanılamıyor. Bakım çalışması olabilir.';
-      case 504:
-        return 'Gateway zaman aşımı. Lütfen daha sonra tekrar deneyin.';
       default:
         switch (e.type) {
           case DioExceptionType.connectionTimeout:
@@ -117,14 +81,14 @@ class ProductService {
     }
   }
 
-  Future<List<Map<String, dynamic>>> fetchProducts() async {
+  Future<List<Product>> getProducts() async {
     try {
       final response = await _dio.get('/products');
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
         print('📦 ${data.length} ürün başarıyla yüklendi');
-        return data.map((item) => item as Map<String, dynamic>).toList();
+        return data.map((item) => Product.fromJson(item)).toList();
       } else {
         throw DioException(
           requestOptions: response.requestOptions,
@@ -142,7 +106,7 @@ class ProductService {
     }
   }
 
-  Future<List<String>> fetchCategories() async {
+  Future<List<String>> getCategories() async {
     try {
       final response = await _dio.get('/products/categories');
 
@@ -167,14 +131,14 @@ class ProductService {
     }
   }
 
-  Future<Map<String, dynamic>> fetchProductById(int id) async {
+  Future<Product> getProductById(int id) async {
     try {
       final response = await _dio.get('/products/$id');
 
       if (response.statusCode == 200) {
         final data = response.data;
         print('📦 Ürün detayı başarıyla yüklendi: ID $id');
-        return data as Map<String, dynamic>;
+        return Product.fromJson(data);
       } else {
         throw DioException(
           requestOptions: response.requestOptions,
@@ -190,59 +154,5 @@ class ProductService {
       print('💥 Beklenmeyen hata: $e');
       throw Exception('Beklenmeyen bir hata oluştu: $e');
     }
-  }
-}
-
-class RetryInterceptor extends Interceptor {
-  final Dio dio;
-  final Function(String) logPrint;
-  final int retries;
-  final List<Duration> retryDelays;
-
-  RetryInterceptor({
-    required this.dio,
-    required this.logPrint,
-    this.retries = 3,
-    this.retryDelays = const [
-      Duration(seconds: 1),
-      Duration(seconds: 2),
-      Duration(seconds: 4),
-    ],
-  });
-
-  @override
-  void onError(DioException err, ErrorInterceptorHandler handler) async {
-    var extra = err.requestOptions.extra;
-    var retryCount = extra['retryCount'] ?? 0;
-
-    if (_shouldRetry(err) && retryCount < retries) {
-      logPrint(
-        '🔄 Retry ${retryCount + 1}/$retries: ${err.requestOptions.path}',
-      );
-
-      await Future.delayed(retryDelays[retryCount]);
-
-      extra['retryCount'] = retryCount + 1;
-
-      try {
-        final response = await dio.fetch(err.requestOptions);
-        handler.resolve(response);
-        return;
-      } catch (e) {
-        logPrint('❌ Retry başarısız: $e');
-      }
-    }
-
-    handler.next(err);
-  }
-
-  bool _shouldRetry(DioException err) {
-    return err.type == DioExceptionType.connectionTimeout ||
-        err.type == DioExceptionType.receiveTimeout ||
-        err.type == DioExceptionType.connectionError ||
-        err.response?.statusCode == 500 ||
-        err.response?.statusCode == 502 ||
-        err.response?.statusCode == 503 ||
-        err.response?.statusCode == 504;
   }
 }

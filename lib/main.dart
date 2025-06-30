@@ -4,17 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:eticaret/register_screen.dart';
-import 'package:eticaret/login_screen.dart';
-import 'package:eticaret/main_layout_screen.dart';
-import 'package:eticaret/welcome_screen.dart';
-import 'package:eticaret/user_service.dart';
-import 'cart_cubit.dart';
-import 'favorites_cubit.dart';
+import 'package:eticaret/views/auth/register_screen.dart';
+import 'package:eticaret/views/auth/login_screen.dart';
+import 'package:eticaret/views/main_layout/main_layout_screen.dart';
+import 'package:eticaret/views/welcome/welcome_screen.dart';
+import 'package:eticaret/services/user_service.dart';
+import 'viewmodels/auth_viewmodel.dart';
+import 'viewmodels/cart_viewmodel.dart';
+import 'viewmodels/product_viewmodel.dart';
+import 'viewmodels/favorites_viewmodel.dart';
+import 'viewmodels/profile_viewmodel.dart';
+import 'viewmodels/order_viewmodel.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,10 +34,14 @@ void main() async {
   }
 
   runApp(
-    MultiBlocProvider(
+    MultiProvider(
       providers: [
-        BlocProvider<CartCubit>(create: (_) => CartCubit()),
-        BlocProvider<FavoritesCubit>(create: (_) => FavoritesCubit()),
+        ChangeNotifierProvider(create: (_) => AuthViewModel()),
+        ChangeNotifierProvider(create: (_) => CartViewModel()),
+        ChangeNotifierProvider(create: (_) => ProductViewModel()),
+        ChangeNotifierProvider(create: (_) => FavoritesViewModel()),
+        ChangeNotifierProvider(create: (_) => ProfileViewModel()),
+        ChangeNotifierProvider(create: (_) => OrderViewModel()),
       ],
       child: const MyApp(),
     ),

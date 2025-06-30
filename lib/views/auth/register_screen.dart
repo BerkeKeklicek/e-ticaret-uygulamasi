@@ -5,9 +5,10 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'login_screen.dart';
-import 'welcome_screen.dart';
-import 'package:eticaret/user_service.dart';
+import '../welcome/welcome_screen.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -30,8 +31,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool girisHover = false;
   bool _obscureSifre = true;
   bool _obscureSifreTekrar = true;
-  final UserService _userService = UserService();
-  bool isRegistering = false;
 
   @override
   void dispose() {
@@ -429,109 +428,122 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       SizedBox(height: yukseklik * 0.02),
 
-                      Container(
-                        constraints: BoxConstraints(
-                          minHeight: 55.h,
-                          maxHeight: 70.h,
-                        ),
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            setState(() {
-                              sozlesmeError = false;
-                              isRegistering = true;
-                            });
+                      Consumer<AuthViewModel>(
+                        builder: (context, authViewModel, child) {
+                          return Container(
+                            constraints: BoxConstraints(
+                              minHeight: 55.h,
+                              maxHeight: 70.h,
+                            ),
+                            child: ElevatedButton(
+                              onPressed:
+                                  authViewModel.isLoading
+                                      ? null
+                                      : () async {
+                                        setState(() {
+                                          sozlesmeError = false;
+                                        });
 
-                            if (_formKey.currentState!.validate()) {
-                              if (!sozlesmeOnay) {
-                                setState(() {
-                                  sozlesmeError = true;
-                                  isRegistering = false;
-                                });
-                                return;
-                              }
+                                        if (_formKey.currentState!.validate()) {
+                                          if (!sozlesmeOnay) {
+                                            setState(() {
+                                              sozlesmeError = true;
+                                            });
+                                            return;
+                                          }
 
-                              final success = await _userService.registerUser(
-                                emailController.text.trim(),
-                                sifreController.text,
-                                profile: {
-                                  'name': adController.text,
-                                  'surname': soyadController.text,
-                                  'email': emailController.text.trim(),
-                                  'phone': telefonController.text,
-                                  'dob':
-                                      dogumTarihi != null
-                                          ? dogumTarihi!.toIso8601String()
-                                          : '',
-                                },
-                              );
-                              setState(() => isRegistering = false);
-                              if (!success) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Text(
-                                      'Bu e-posta ile zaten kayıtlı bir kullanıcı var!',
-                                    ),
-                                    backgroundColor: Colors.red,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                                return;
-                              }
+                                          // AuthViewModel ile kayıt işlemi
+                                          final fullName =
+                                              '${adController.text} ${soyadController.text}'
+                                                  .trim();
 
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text(
-                                    'Kayıt başarılı! Giriş ekranına yönlendiriliyorsunuz.',
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 2),
-                                  backgroundColor: Colors.green,
+                                          await authViewModel.register(
+                                            fullName,
+                                            emailController.text.trim(),
+                                            sifreController.text,
+                                          );
+
+                                          if (authViewModel.error == null &&
+                                              authViewModel.isLoggedIn) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: const Text(
+                                                  'Kayıt başarılı! Giriş ekranına yönlendiriliyorsunuz.',
+                                                ),
+                                                behavior:
+                                                    SnackBarBehavior.floating,
+                                                duration: const Duration(
+                                                  seconds: 2,
+                                                ),
+                                                backgroundColor: Colors.green,
+                                              ),
+                                            );
+
+                                            Future.delayed(
+                                              const Duration(seconds: 2),
+                                              () {
+                                                Navigator.pushReplacement(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                    builder:
+                                                        (_) =>
+                                                            const LoginScreen(),
+                                                  ),
+                                                );
+                                              },
+                                            );
+                                          } else if (authViewModel.error !=
+                                              null) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  authViewModel.error!,
+                                                ),
+                                                backgroundColor: Colors.red,
+                                                behavior:
+                                                    SnackBarBehavior.floating,
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF6D5DF6),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15.r),
                                 ),
-                              );
-
-                              Future.delayed(const Duration(seconds: 2), () {
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const LoginScreen(),
-                                  ),
-                                );
-                              });
-                            } else {
-                              setState(() => isRegistering = false);
-                            }
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF6D5DF6),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15.r),
+                                elevation: 8,
+                                shadowColor: Colors.black.withOpacity(0.3),
+                                padding: EdgeInsets.symmetric(
+                                  vertical: 15.h,
+                                  horizontal: 20.w,
+                                ),
+                              ),
+                              child:
+                                  authViewModel.isLoading
+                                      ? SizedBox(
+                                        height: 20.h,
+                                        width: 20.w,
+                                        child: const CircularProgressIndicator(
+                                          color: Color(0xFF6D5DF6),
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                      : Text(
+                                        'Kayıt Ol',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 18.sp,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                             ),
-                            elevation: 8,
-                            shadowColor: Colors.black.withOpacity(0.3),
-                            padding: EdgeInsets.symmetric(
-                              vertical: 15.h,
-                              horizontal: 20.w,
-                            ),
-                          ),
-                          child:
-                              isRegistering
-                                  ? SizedBox(
-                                    height: 24,
-                                    width: 24,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Color(0xFF6D5DF6),
-                                    ),
-                                  )
-                                  : Text(
-                                    'Kayıt Ol',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 18.sp,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                        ),
+                          );
+                        },
                       ),
 
                       SizedBox(height: yukseklik * 0.03),

@@ -3,14 +3,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:eticaret/payment_screen.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'cart_cubit.dart';
+import 'package:eticaret/views/payment/payment_screen.dart';
+import 'package:provider/provider.dart';
+import '../../viewmodels/cart_viewmodel.dart';
 
 class CartScreen extends StatefulWidget {
   final VoidCallback? onOrderCompleted;
+  final VoidCallback? onCartUpdated;
 
-  const CartScreen({super.key, this.onOrderCompleted});
+  const CartScreen({super.key, this.onOrderCompleted, this.onCartUpdated});
 
   @override
   State<CartScreen> createState() => _CartScreenState();
@@ -40,34 +41,73 @@ class _CartScreenState extends State<CartScreen> {
           },
         ),
       ),
-      body: BlocBuilder<CartCubit, CartState>(
-        builder: (context, state) {
-          final cartItems = state.items;
-          if (cartItems.isEmpty) {
+      body: Consumer<CartViewModel>(
+        builder: (context, viewModel, child) {
+          // Loading durumu
+          if (viewModel.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          // Hata durumu
+          if (viewModel.error != null) {
             return Center(
-              child: Text(
-                'Sepetinizde ürün bulunmamaktadır.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 18.sp,
-                  color: Colors.grey.shade600,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64.sp, color: Colors.red),
+                  SizedBox(height: 16.h),
+                  Text(
+                    viewModel.error!,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 16.sp,
+                      color: Colors.red,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  ElevatedButton(
+                    onPressed: () => viewModel.loadCart(),
+                    child: const Text('Tekrar Dene'),
+                  ),
+                ],
               ),
             );
           }
-          double totalPrice = 0.0;
-          for (var item in cartItems) {
-            totalPrice += (item['price'] ?? 0) * (item['quantity'] ?? 1);
+
+          // Boş sepet durumu
+          if (viewModel.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.shopping_cart_outlined,
+                    size: 80.sp,
+                    color: Colors.grey.shade400,
+                  ),
+                  SizedBox(height: 16.h),
+                  Text(
+                    'Sepetinizde ürün bulunmamaktadır.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 18.sp,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            );
           }
+
           return Column(
             children: [
               SizedBox(height: 10.h),
               Expanded(
                 child: ListView.builder(
                   padding: EdgeInsets.all(10.w),
-                  itemCount: cartItems.length,
+                  itemCount: viewModel.cartItems.length,
                   itemBuilder: (context, index) {
-                    final item = cartItems[index];
+                    final item = viewModel.cartItems[index];
                     return Card(
                       elevation: 6,
                       margin: EdgeInsets.symmetric(
@@ -85,7 +125,7 @@ class _CartScreenState extends State<CartScreen> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10.r),
                               child: Image.network(
-                                item['image'] ?? '',
+                                item.image,
                                 width: 90.w,
                                 height: 90.h,
                                 fit: BoxFit.cover,
@@ -123,7 +163,7 @@ class _CartScreenState extends State<CartScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    item['title'] ?? '',
+                                    item.title,
                                     style: GoogleFonts.poppins(
                                       fontSize: 16.sp,
                                       fontWeight: FontWeight.bold,
@@ -131,7 +171,7 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                   SizedBox(height: 5.h),
                                   Text(
-                                    '\$${(item['price'] ?? 0).toStringAsFixed(2)}',
+                                    '\$${item.price.toStringAsFixed(2)}',
                                     style: GoogleFonts.poppins(
                                       fontSize: 15.sp,
                                       color: Colors.grey.shade700,
@@ -147,13 +187,11 @@ class _CartScreenState extends State<CartScreen> {
                                           size: 28.sp,
                                         ),
                                         onPressed: () {
-                                          context
-                                              .read<CartCubit>()
-                                              .removeFromCart(item['id']);
+                                          viewModel.removeFromCart(item.id);
                                         },
                                       ),
                                       Text(
-                                        item['quantity'].toString(),
+                                        item.quantity.toString(),
                                         style: GoogleFonts.poppins(
                                           fontSize: 16.sp,
                                           fontWeight: FontWeight.bold,
@@ -166,9 +204,7 @@ class _CartScreenState extends State<CartScreen> {
                                           size: 28.sp,
                                         ),
                                         onPressed: () {
-                                          context.read<CartCubit>().addToCart(
-                                            item,
-                                          );
+                                          viewModel.addToCart(item.toJson());
                                         },
                                       ),
                                       const Spacer(),
@@ -179,14 +215,12 @@ class _CartScreenState extends State<CartScreen> {
                                           size: 28.sp,
                                         ),
                                         onPressed: () {
-                                          context
-                                              .read<CartCubit>()
-                                              .removeAllFromCart(item['id']);
+                                          viewModel.removeAllFromCart(item.id);
                                           ScaffoldMessenger.of(
                                             context,
                                           ).showSnackBar(
                                             SnackBar(
-                                              content: Text(
+                                              content: const Text(
                                                 'Ürün sepetten kaldırıldı!',
                                               ),
                                               behavior:
@@ -241,7 +275,7 @@ class _CartScreenState extends State<CartScreen> {
                           ),
                         ),
                         Text(
-                          '\$${totalPrice.toStringAsFixed(2)}',
+                          '\$${viewModel.totalPrice.toStringAsFixed(2)}',
                           style: GoogleFonts.poppins(
                             fontSize: 22.sp,
                             fontWeight: FontWeight.bold,
@@ -258,7 +292,7 @@ class _CartScreenState extends State<CartScreen> {
                       ),
                       child: ElevatedButton(
                         onPressed:
-                            cartItems.isEmpty
+                            viewModel.isEmpty
                                 ? null
                                 : () {
                                   Navigator.push(

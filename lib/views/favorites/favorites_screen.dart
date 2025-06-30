@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:eticaret/product_details_overlay.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'favorites_cubit.dart';
+import 'package:eticaret/views/product/product_details_overlay.dart';
+import 'package:provider/provider.dart';
+import '../../viewmodels/favorites_viewmodel.dart';
 
 class FavoritesScreen extends StatefulWidget {
   final VoidCallback? onCartUpdated;
@@ -24,26 +24,69 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       children: [
         SizedBox(height: 10.h),
         Expanded(
-          child: BlocBuilder<FavoritesCubit, FavoritesState>(
-            builder: (context, state) {
-              final favoriteProducts = state.favoriteProducts;
-              if (favoriteProducts.isEmpty) {
+          child: Consumer<FavoritesViewModel>(
+            builder: (context, viewModel, child) {
+              // Loading durumu
+              if (viewModel.isLoading) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              // Hata durumu
+              if (viewModel.error != null) {
                 return Center(
-                  child: Text(
-                    'Henüz favori ürününüz bulunmamaktadır.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 18.sp,
-                      color: Colors.grey.shade600,
-                    ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.error_outline, size: 64.sp, color: Colors.red),
+                      SizedBox(height: 16.h),
+                      Text(
+                        viewModel.error!,
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 16.sp,
+                          color: Colors.red,
+                        ),
+                      ),
+                      SizedBox(height: 16.h),
+                      ElevatedButton(
+                        onPressed: () => viewModel.loadFavorites(),
+                        child: const Text('Tekrar Dene'),
+                      ),
+                    ],
                   ),
                 );
               }
+
+              // Boş favoriler durumu
+              if (viewModel.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.favorite_border,
+                        size: 80.sp,
+                        color: Colors.grey.shade400,
+                      ),
+                      SizedBox(height: 16.h),
+                      Text(
+                        'Henüz favori ürününüz bulunmamaktadır.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.poppins(
+                          fontSize: 18.sp,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
               return ListView.builder(
                 padding: EdgeInsets.all(10.w),
-                itemCount: favoriteProducts.length,
+                itemCount: viewModel.favorites.length,
                 itemBuilder: (context, index) {
-                  final product = favoriteProducts[index];
+                  final product = viewModel.favorites[index];
                   return Card(
                     elevation: 6,
                     margin: EdgeInsets.symmetric(
@@ -64,7 +107,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10.r),
                               child: Image.network(
-                                product['image'],
+                                product.image,
                                 width: 90.w,
                                 height: 90.h,
                                 fit: BoxFit.cover,
@@ -101,7 +144,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    product['title'],
+                                    product.title,
                                     style: GoogleFonts.poppins(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16.sp,
@@ -112,7 +155,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                   ),
                                   SizedBox(height: 5.h),
                                   Text(
-                                    '\$${product['price'].toStringAsFixed(2)}',
+                                    '\$${product.price.toStringAsFixed(2)}',
                                     style: GoogleFonts.poppins(
                                       color: Colors.green[700],
                                       fontWeight: FontWeight.bold,
@@ -129,7 +172,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                       ),
                                       SizedBox(width: 2.w),
                                       Text(
-                                        '${product['rating']['rate']} (${product['rating']['count']})',
+                                        '${product.rating} (${product.stock})',
                                         style: GoogleFonts.poppins(
                                           fontSize: 12.sp,
                                           color: Colors.grey[700],
@@ -147,12 +190,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                                 size: 28.sp,
                               ),
                               onPressed: () {
-                                context.read<FavoritesCubit>().removeFavorite(
-                                  product['id'].toString(),
-                                );
+                                viewModel.removeFromFavorites(product.id);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(
+                                    content: const Text(
                                       'Ürün favorilerden kaldırıldı!',
                                     ),
                                     behavior: SnackBarBehavior.floating,
@@ -176,16 +217,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
-  void _showProductDetailsOverlay(
-    BuildContext context,
-    Map<String, dynamic> product,
-  ) {
+  void _showProductDetailsOverlay(BuildContext context, dynamic product) {
     showDialog(
       context: context,
       useSafeArea: true,
       builder: (BuildContext context) {
         return ProductDetailsOverlay(
-          product: product,
+          product: product.toJson(),
           showFavoriteButton: false,
           onCartUpdated: widget.onCartUpdated,
         );
