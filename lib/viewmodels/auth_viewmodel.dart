@@ -10,7 +10,6 @@ class AuthViewModel extends ChangeNotifier {
   String? _error;
   bool _isLoggedIn = false;
 
-  // Getters
   User? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   String? get error => _error;

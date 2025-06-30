@@ -40,7 +40,6 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
   }
 
   void _loadCurrentProfile() {
-    // ProfileViewModel'den mevcut profil bilgilerini yükle
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final profileViewModel = context.read<ProfileViewModel>();
       final currentUser = profileViewModel.currentUser;
@@ -68,10 +67,8 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
             ),
             child: Column(
               children: [
-                // Başlık ve kapatma butonu
                 _buildHeader(),
 
-                // Form içeriği
                 Expanded(child: _buildForm(profileViewModel)),
               ],
             ),
@@ -116,11 +113,9 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Profil resmi
             _buildProfileImage(),
             SizedBox(height: 20.h),
 
-            // Ad Soyad
             _buildTextField(
               controller: _nameController,
               label: 'Ad Soyad',
@@ -134,12 +129,11 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
             ),
             SizedBox(height: 16.h),
 
-            // E-posta
             _buildTextField(
               controller: _emailController,
               label: 'E-posta',
               icon: Icons.email,
-              enabled: false, // E-posta değiştirilemez
+              enabled: false,
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return 'E-posta gerekli';
@@ -154,7 +148,6 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
             ),
             SizedBox(height: 16.h),
 
-            // Telefon
             _buildTextField(
               controller: _phoneController,
               label: 'Telefon',
@@ -171,7 +164,6 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
             ),
             SizedBox(height: 16.h),
 
-            // Adres
             _buildTextField(
               controller: _addressController,
               label: 'Adres',
@@ -180,7 +172,6 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
             ),
             SizedBox(height: 30.h),
 
-            // Güncelle butonu
             _buildUpdateButton(profileViewModel),
           ],
         ),

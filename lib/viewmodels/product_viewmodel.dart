@@ -12,7 +12,6 @@ class ProductViewModel extends ChangeNotifier {
   String _searchQuery = '';
   String _selectedCategory = '';
 
-  // Getters
   List<Product> get products => _products;
   List<Product> get filteredProducts => _filteredProducts;
   Product? get selectedProduct => _selectedProduct;

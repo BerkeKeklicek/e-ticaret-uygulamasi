@@ -43,12 +43,10 @@ class _CartScreenState extends State<CartScreen> {
       ),
       body: Consumer<CartViewModel>(
         builder: (context, viewModel, child) {
-          // Loading durumu
           if (viewModel.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          // Hata durumu
           if (viewModel.error != null) {
             return Center(
               child: Column(
@@ -74,7 +72,6 @@ class _CartScreenState extends State<CartScreen> {
             );
           }
 
-          // Boş sepet durumu
           if (viewModel.isEmpty) {
             return Center(
               child: Column(

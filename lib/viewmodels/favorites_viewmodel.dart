@@ -8,7 +8,6 @@ class FavoritesViewModel extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  // Getters
   List<Product> get favorites => _favorites;
   bool get isLoading => _isLoading;
   String? get error => _error;

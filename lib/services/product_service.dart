@@ -27,19 +27,12 @@ class ProductService {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          // print('🌐 API İsteği: ${options.method} ${options.path}');
           handler.next(options);
         },
         onResponse: (response, handler) {
-          // print(
-          //   '✅ API Yanıtı: ${response.statusCode} ${response.requestOptions.path}',
-          // );
           handler.next(response);
         },
         onError: (error, handler) {
-          // print(
-          //   '❌ API Hatası: ${error.response?.statusCode} ${error.requestOptions.path}',
-          // );
           handler.next(error);
         },
       ),
@@ -86,7 +79,6 @@ class ProductService {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        // print('📦 ${data.length} ürün başarıyla yüklendi');
         return data.map((item) => Product.fromJson(item)).toList();
       } else {
         throw DioException(
@@ -97,10 +89,8 @@ class ProductService {
       }
     } on DioException catch (e) {
       final errorMessage = _getErrorMessage(e);
-      // print('❌ Ürün yükleme hatası: $errorMessage');
       throw Exception(errorMessage);
     } catch (e) {
-      // print('💥 Beklenmeyen hata: $e');
       throw Exception('Beklenmeyen bir hata oluştu: $e');
     }
   }
@@ -111,7 +101,6 @@ class ProductService {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = response.data;
-        // print('🏷️ ${data.length} kategori başarıyla yüklendi');
         return data.map((item) => item.toString()).toList();
       } else {
         throw DioException(
@@ -122,10 +111,8 @@ class ProductService {
       }
     } on DioException catch (e) {
       final errorMessage = _getErrorMessage(e);
-      // print('❌ Kategori yükleme hatası: $errorMessage');
       throw Exception(errorMessage);
     } catch (e) {
-      // print('💥 Beklenmeyen hata: $e');
       throw Exception('Beklenmeyen bir hata oluştu: $e');
     }
   }
@@ -136,7 +123,6 @@ class ProductService {
 
       if (response.statusCode == 200) {
         final data = response.data;
-        // print('📦 Ürün detayı başarıyla yüklendi: ID $id');
         return Product.fromJson(data);
       } else {
         throw DioException(
@@ -147,10 +133,8 @@ class ProductService {
       }
     } on DioException catch (e) {
       final errorMessage = _getErrorMessage(e);
-      // print('❌ Ürün detayı yükleme hatası: $errorMessage');
       throw Exception(errorMessage);
     } catch (e) {
-      // print('💥 Beklenmeyen hata: $e');
       throw Exception('Beklenmeyen bir hata oluştu: $e');
     }
   }

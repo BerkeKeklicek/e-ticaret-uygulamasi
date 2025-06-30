@@ -80,16 +80,12 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Arama çubuğu
               _buildSearchBar(productViewModel),
 
-              // Kategori filtreleri
               _buildCategoryFilters(productViewModel),
 
-              // Kampanya slider'ı
               _buildCampaignSlider(),
 
-              // Ürün listesi
               _buildProductList(
                 productViewModel,
                 cartViewModel,

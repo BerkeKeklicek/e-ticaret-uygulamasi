@@ -9,7 +9,6 @@ import 'package:eticaret/views/auth/login_screen.dart';
 import 'package:eticaret/views/profile/update_profile_overlay.dart';
 import 'dart:convert';
 import '../../viewmodels/profile_viewmodel.dart';
-import '../../viewmodels/auth_viewmodel.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});

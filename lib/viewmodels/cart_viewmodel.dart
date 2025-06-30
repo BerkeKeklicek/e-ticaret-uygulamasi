@@ -8,7 +8,6 @@ class CartViewModel extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  // Getters
   List<CartItem> get cartItems => _cartItems;
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -21,7 +20,6 @@ class CartViewModel extends ChangeNotifier {
     loadCart();
   }
 
-  // Private methods
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();
@@ -32,7 +30,6 @@ class CartViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Public methods
   Future<void> loadCart() async {
     try {
       _setLoading(true);

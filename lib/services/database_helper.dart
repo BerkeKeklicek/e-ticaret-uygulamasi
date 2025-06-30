@@ -104,7 +104,6 @@ class DatabaseHelper {
     }
   }
 
-  // User işlemleri
   Future<int> insertUser(User user) async {
     final db = await database;
     return await db.insert('users', user.toJson());
@@ -134,7 +133,6 @@ class DatabaseHelper {
     );
   }
 
-  // Cart işlemleri
   Future<int> insertCartItem(CartItem item, String userId) async {
     final db = await database;
     final data = item.toJson();
@@ -190,7 +188,7 @@ class DatabaseHelper {
     final orderData = order.toJson();
     orderData['userId'] = userId;
     await db.insert('orders', orderData);
-    for (var item in order.items!) {
+    for (var item in order.items) {
       final itemData = item.toJson();
       itemData['orderId'] = order.id;
       await db.insert('order_items', itemData);

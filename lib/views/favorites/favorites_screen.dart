@@ -26,12 +26,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         Expanded(
           child: Consumer<FavoritesViewModel>(
             builder: (context, viewModel, child) {
-              // Loading durumu
               if (viewModel.isLoading) {
                 return const Center(child: CircularProgressIndicator());
               }
 
-              // Hata durumu
               if (viewModel.error != null) {
                 return Center(
                   child: Column(
@@ -57,7 +55,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 );
               }
 
-              // Boş favoriler durumu
               if (viewModel.isEmpty) {
                 return Center(
                   child: Column(

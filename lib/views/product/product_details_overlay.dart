@@ -42,10 +42,8 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
             ),
             child: Column(
               children: [
-                // Üst kısım - Resim ve kapatma butonu
                 _buildImageSection(favoritesViewModel),
 
-                // Alt kısım - Ürün detayları
                 Expanded(child: _buildDetailsSection(cartViewModel)),
               ],
             ),
@@ -58,7 +56,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
   Widget _buildImageSection(FavoritesViewModel favoritesViewModel) {
     return Stack(
       children: [
-        // Ürün resmi
         Container(
           width: double.infinity,
           height: 0.4.sh,
@@ -86,7 +83,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
         ),
 
-        // Gradient overlay
         Positioned.fill(
           child: Container(
             decoration: BoxDecoration(
@@ -100,7 +96,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
         ),
 
-        // Kapatma butonu
         Positioned(
           top: 16.h,
           right: 16.w,
@@ -116,7 +111,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
         ),
 
-        // Favori butonu
         if (widget.showFavoriteButton)
           Positioned(
             top: 16.h,
@@ -143,7 +137,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
                       widget.product['id'],
                     );
                   } else {
-                    // Map'i Product'a dönüştür
                     final product = Product.fromJson(widget.product);
                     favoritesViewModel.addToFavorites(product);
                   }
@@ -161,7 +154,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Ürün başlığı
           Text(
             widget.product['title'],
             style: GoogleFonts.poppins(
@@ -173,7 +165,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
           SizedBox(height: 8.h),
 
-          // Fiyat
           Text(
             '\$${widget.product['price'].toStringAsFixed(2)}',
             style: GoogleFonts.poppins(
@@ -184,7 +175,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
           SizedBox(height: 16.h),
 
-          // Kategori
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
             decoration: BoxDecoration(
@@ -202,7 +192,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
           SizedBox(height: 16.h),
 
-          // Açıklama
           Text(
             'Açıklama',
             style: GoogleFonts.poppins(
@@ -221,7 +210,6 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
           SizedBox(height: 20.h),
 
-          // Miktar seçici
           Row(
             children: [
               Text(
@@ -265,13 +253,11 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
           ),
           const Spacer(),
 
-          // Sepete ekle butonu
           SizedBox(
             width: double.infinity,
             height: 50.h,
             child: ElevatedButton(
               onPressed: () {
-                // Seçilen miktar kadar ürünü sepete ekle
                 for (int i = 0; i < selectedQuantity; i++) {
                   cartViewModel.addToCart(widget.product);
                 }

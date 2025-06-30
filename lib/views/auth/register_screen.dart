@@ -452,7 +452,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             return;
                                           }
 
-                                          // AuthViewModel ile kayıt işlemi
                                           final fullName =
                                               '${adController.text} ${soyadController.text}'
                                                   .trim();

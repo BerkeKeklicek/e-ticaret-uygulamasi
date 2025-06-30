@@ -40,7 +40,6 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   }
 
   void _onCartUpdated() {
-    // Sepet güncellendiğinde cart tab'ına geç
     setState(() {
       _currentIndex = 2;
     });

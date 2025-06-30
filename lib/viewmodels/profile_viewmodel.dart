@@ -9,7 +9,6 @@ class ProfileViewModel extends ChangeNotifier {
   String? _error;
   bool _isEditing = false;
 
-  // Getters
   User? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   String? get error => _error;

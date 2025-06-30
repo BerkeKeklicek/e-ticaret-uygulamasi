@@ -112,7 +112,6 @@ class CartScreenMVVM extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Ürün resmi
             ClipRRect(
               borderRadius: BorderRadius.circular(8.r),
               child: Image.network(
@@ -136,7 +135,6 @@ class CartScreenMVVM extends StatelessWidget {
             ),
             SizedBox(width: 12.w),
 
-            // Ürün bilgileri
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +159,6 @@ class CartScreenMVVM extends StatelessWidget {
                   ),
                   SizedBox(height: 8.h),
 
-                  // Miktar kontrolleri
                   Row(
                     children: [
                       IconButton(
@@ -246,7 +243,6 @@ class CartScreenMVVM extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Toplam fiyat
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -269,7 +265,6 @@ class CartScreenMVVM extends StatelessWidget {
                   ),
                   SizedBox(height: 16.h),
 
-                  // Ödeme butonu
                   SizedBox(
                     width: double.infinity,
                     height: 50.h,

@@ -12,7 +12,7 @@ class UserService {
     final emailKey = email.toLowerCase();
 
     if (users.any((u) => u.split('|')[0] == emailKey)) {
-      return null; // Kullanıcı zaten var
+      return null;
     }
 
     users.add('$emailKey|$password');

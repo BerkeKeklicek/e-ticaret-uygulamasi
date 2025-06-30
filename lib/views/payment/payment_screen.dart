@@ -80,27 +80,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Ödeme yöntemi seçimi
                           _buildPaymentMethodSection(),
                           SizedBox(height: 20.h),
 
-                          // Kupon kodu
                           _buildCouponSection(subtotal),
                           SizedBox(height: 20.h),
 
-                          // Kart bilgileri
                           if (_selectedPaymentMethod == 'credit_card')
                             _buildCardDetailsSection(),
 
-                          // Teslimat bilgileri
                           _buildDeliverySection(),
                           SizedBox(height: 20.h),
 
-                          // Özet
                           _buildOrderSummary(subtotal, discount, total),
                           SizedBox(height: 20.h),
 
-                          // Ödeme butonu
                           _buildPaymentButton(
                             cartViewModel,
                             orderViewModel,
@@ -492,10 +486,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         paymentMethod: _selectedPaymentMethod,
       );
 
-      // Sepeti temizle
       cartViewModel.clearCart();
 
-      // Başarı mesajı göster
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

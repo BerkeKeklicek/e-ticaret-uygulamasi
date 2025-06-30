@@ -9,7 +9,6 @@ class OrderViewModel extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  // Getters
   List<Order> get orders => _orders;
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -40,7 +39,6 @@ class OrderViewModel extends ChangeNotifier {
       if (ordersJson != null) {
         final List<dynamic> jsonList = json.decode(ordersJson);
         _orders = jsonList.map((json) => Order.fromJson(json)).toList();
-        // Siparişleri tarihe göre sırala (en yeni önce)
         _orders.sort((a, b) => b.orderDate.compareTo(a.orderDate));
       } else {
         _orders = [];
