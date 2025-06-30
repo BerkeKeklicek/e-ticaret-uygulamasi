@@ -1,11 +1,7 @@
-// ignore_for_file: avoid_print
+// ignore_for_file: avoid_print, unused_field
 
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
-import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/cart_item.dart';
 import '../models/order.dart';
 import '../models/user.dart';
@@ -18,8 +14,6 @@ class DatabaseHelper {
   factory DatabaseHelper() => _instance;
 
   DatabaseHelper._internal();
-
-  bool get _isWeb => kIsWeb;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -34,17 +28,12 @@ class DatabaseHelper {
       return await openDatabase(path, version: 1, onCreate: _onCreate);
     } catch (e) {
       print('Veritabanı başlatma hatası: $e');
-      return await _createDummyDatabase();
+      return await openDatabase(':memory:', version: 1);
     }
-  }
-
-  Future<Database> _createDummyDatabase() async {
-    return await openDatabase(':memory:', version: 1);
   }
 
   Future<void> _onCreate(Database db, int version) async {
     try {
-      // Users tablosu
       await db.execute('''
         CREATE TABLE users (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -58,7 +47,6 @@ class DatabaseHelper {
         )
       ''');
 
-      // Cart items tablosu
       await db.execute('''
         CREATE TABLE cart_items (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -71,7 +59,6 @@ class DatabaseHelper {
         )
       ''');
 
-      // Orders tablosu
       await db.execute('''
         CREATE TABLE orders (
           id TEXT PRIMARY KEY,
@@ -84,7 +71,6 @@ class DatabaseHelper {
         )
       ''');
 
-      // Order items tablosu
       await db.execute('''
         CREATE TABLE order_items (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -98,7 +84,6 @@ class DatabaseHelper {
         )
       ''');
 
-      // Favorites tablosu
       await db.execute('''
         CREATE TABLE favorites (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -200,19 +185,15 @@ class DatabaseHelper {
     );
   }
 
-  // Order işlemleri
   Future<int> insertOrder(Order order, String userId) async {
     final db = await database;
     final orderData = order.toJson();
     orderData['userId'] = userId;
     await db.insert('orders', orderData);
-    // Order items'ları ekle
-    if (order.items != null) {
-      for (var item in order.items!) {
-        final itemData = item.toJson();
-        itemData['orderId'] = order.id;
-        await db.insert('order_items', itemData);
-      }
+    for (var item in order.items!) {
+      final itemData = item.toJson();
+      itemData['orderId'] = order.id;
+      await db.insert('order_items', itemData);
     }
     return 1;
   }
@@ -262,7 +243,6 @@ class DatabaseHelper {
     );
   }
 
-  // Favorites işlemleri
   Future<int> insertFavorite(
     Map<String, dynamic> product,
     String userId,
@@ -323,7 +303,7 @@ class DatabaseHelper {
 
   Future<void> close() async {
     try {
-      if (!_isWeb && _database != null) {
+      if (_database != null) {
         await _database!.close();
         print('Veritabanı kapatıldı');
       }

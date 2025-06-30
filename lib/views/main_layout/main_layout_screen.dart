@@ -22,13 +22,6 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   int _currentIndex = 0;
   final PageController _pageController = PageController();
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const FavoritesScreen(),
-    const CartScreen(),
-    const ProfileScreen(),
-  ];
-
   @override
   void dispose() {
     _pageController.dispose();
@@ -81,7 +74,7 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
             decoration: BoxDecoration(
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withAlpha(25),
                   blurRadius: 10,
                   offset: const Offset(0, -2),
                 ),

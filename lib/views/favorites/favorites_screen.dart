@@ -229,7 +229,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         );
       },
       barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.6),
+      barrierColor: Colors.black.withAlpha(25),
     ).then((_) {});
   }
 }

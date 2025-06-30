@@ -46,7 +46,6 @@ class ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _logout() async {
-    final authViewModel = context.read<AuthViewModel>();
     final profileViewModel = context.read<ProfileViewModel>();
 
     await profileViewModel.logout();
