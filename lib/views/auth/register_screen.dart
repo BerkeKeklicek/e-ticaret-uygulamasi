@@ -69,7 +69,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               child: Text(
                 'Kapat',
                 style: GoogleFonts.poppins(
-                  color: const Color(0xFF3D8BFF),
+                  color: const Color(0xFF096F5D),
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -111,7 +111,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF6D5DF6), Colors.black],
+            colors: [Color(0xFF07584C), Color(0xFF102F2B)],
           ),
         ),
         child: Center(
@@ -147,7 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                       SizedBox(height: yukseklik * 0.01),
                       Text(
-                        "Türkiye'nin en büyük e-ticaret sitesine kayıt olun ve tüm özelliklerden yararlanın",
+                        "Bu cihazda bir demo hesabı oluştur. Gerçek şifreni kullanma.",
                         textAlign: TextAlign.center,
                         style: GoogleFonts.poppins(
                           fontSize: genislik * 0.045,
@@ -353,7 +353,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           data: ThemeData.light().copyWith(
                                             colorScheme:
                                                 const ColorScheme.light(
-                                                  primary: Color(0xFF6D5DF6),
+                                                  primary: Color(0xFF07584C),
                                                   onPrimary: Colors.white,
                                                   surface: Colors.white,
                                                   onSurface: Colors.black87,
@@ -362,7 +362,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                                 TextButtonThemeData(
                                                   style: TextButton.styleFrom(
                                                     foregroundColor:
-                                                        const Color(0xFF3D8BFF),
+                                                        const Color(0xFF096F5D),
                                                   ),
                                                 ),
                                           ),
@@ -395,7 +395,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 if (sozlesmeOnay) sozlesmeError = false;
                               });
                             },
-                            activeColor: const Color(0xFF6D5DF6),
+                            activeColor: const Color(0xFF07584C),
                           ),
                           Expanded(
                             child: GestureDetector(
@@ -513,7 +513,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF6D5DF6),
+                                foregroundColor: const Color(0xFF07584C),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15.r),
                                 ),
@@ -530,7 +530,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         height: 20.h,
                                         width: 20.w,
                                         child: const CircularProgressIndicator(
-                                          color: Color(0xFF6D5DF6),
+                                          color: Color(0xFF07584C),
                                           strokeWidth: 2,
                                         ),
                                       )
@@ -570,7 +570,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               child: AnimatedDefaultTextStyle(
                                 duration: const Duration(milliseconds: 200),
                                 style: GoogleFonts.poppins(
-                                  color: const Color(0xFF3D8BFF),
+                                  color: const Color(0xFF096F5D),
                                   fontWeight: FontWeight.bold,
                                   decoration:
                                       girisHover
@@ -583,7 +583,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           ? [
                                             Shadow(
                                               color: const Color(
-                                                0xFF3D8BFF,
+                                                0xFF096F5D,
                                               ).withOpacity(0.2),
                                               blurRadius: 8.r,
                                               offset: const Offset(0, 2),

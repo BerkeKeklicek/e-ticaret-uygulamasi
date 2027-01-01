@@ -1,343 +1,197 @@
-// ignore_for_file: use_build_context_synchronously, deprecated_member_use
-
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:eticaret/views/profile/update_profile_overlay.dart';
 import '../../viewmodels/profile_viewmodel.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/order_viewmodel.dart';
+import '../../viewmodels/favorites_viewmodel.dart';
+import '../store_ui.dart';
+import 'update_profile_overlay.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
-
-  @override
-  State<ProfileScreen> createState() => ProfileScreenState();
-}
-
-class ProfileScreenState extends State<ProfileScreen> {
-  bool _isOrderHistoryExpanded = false;
-
-  void refreshProfileData() {
-    if (mounted) context.read<ProfileViewModel>().loadUserProfile();
-  }
-
-  Future<void> _logout() async {
-    final auth = context.read<AuthViewModel>();
-    await auth.logout();
-    if (mounted && auth.error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(auth.error!)));
-    }
-  }
-
-  void _showUpdateProfileOverlay() {
-    showDialog(
-      context: context,
-      useSafeArea: true,
-      builder: (BuildContext context) {
-        return UpdateProfileOverlay(onProfileUpdated: refreshProfileData);
-      },
-      barrierDismissible: true,
-      barrierColor: Colors.black.withOpacity(0.6),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final history = context.watch<OrderViewModel>().orders;
-    return Consumer<ProfileViewModel>(
-      builder: (context, profileViewModel, child) {
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(20.w),
+    final profile = context.watch<ProfileViewModel>();
+    final user = profile.currentUser;
+    final orders = context.watch<OrderViewModel>();
+    final saved = context.watch<FavoritesViewModel>().count;
+    final name = user?.name.trim() ?? 'Misafir';
+    final letters =
+        name
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .take(2)
+            .map((w) => w.characters.first)
+            .join()
+            .toUpperCase();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+      children: [
+        Heading('Profilim', trailing: ifUser(context, user != null)),
+        Panel(
+          color: ink,
+          padding: 20,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 60.r,
-                backgroundColor: const Color(0xFF6D5DF6).withOpacity(0.2),
-                child: Icon(
-                  Icons.person,
-                  size: 60.sp,
-                  color: const Color(0xFF6D5DF6),
-                ),
-              ),
-              SizedBox(height: 15.h),
-              profileViewModel.currentUser != null
-                  ? Text(
-                    profileViewModel.currentUser!.name,
-                    style: GoogleFonts.poppins(
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
-                  )
-                  : Text(
-                    'Misafir Kullanıcı',
-                    style: GoogleFonts.poppins(
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: leaf,
+                    child: Text(letters, style: type(22)),
                   ),
-              SizedBox(height: 5.h),
-              if (profileViewModel.currentUser != null)
-                Text(
-                  profileViewModel.currentUser!.email,
-                  style: GoogleFonts.poppins(
-                    fontSize: 16.sp,
-                    color: Colors.grey.shade700,
-                  ),
-                ),
-              SizedBox(height: 20.h),
-              Card(
-                elevation: 5,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15.r),
-                ),
-                margin: EdgeInsets.symmetric(horizontal: 10.w, vertical: 10.h),
-                child: Padding(
-                  padding: EdgeInsets.all(15.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Sipariş Geçmişi',
-                        style: GoogleFonts.poppins(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 10.h),
-                      history.isEmpty
-                          ? Text(
-                            'Henüz bir siparişiniz bulunmamaktadır.',
-                            style: GoogleFonts.poppins(
-                              fontSize: 14.sp,
-                              color: Colors.black54,
-                            ),
-                          )
-                          : ListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount:
-                                _isOrderHistoryExpanded
-                                    ? history.length
-                                    : (history.length > 2 ? 2 : history.length),
-                            itemBuilder: (context, index) {
-                              final order = history[index];
-                              final orderDate = order.orderDate;
-                              return Card(
-                                margin: EdgeInsets.symmetric(vertical: 5.h),
-                                elevation: 2,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10.r),
-                                ),
-                                child: ExpansionTile(
-                                  leading: const Icon(
-                                    Icons.receipt_long,
-                                    color: Color(0xFF6D5DF6),
-                                  ),
-                                  title: Text(
-                                    'Sipariş ID: #${order.id}',
-                                    style: GoogleFonts.poppins(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 16.sp,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    'Tarih: ${orderDate.day.toString().padLeft(2, '0')}.${orderDate.month.toString().padLeft(2, '0')}.${orderDate.year} - Toplam: \$${order.totalAmount.toStringAsFixed(2)}',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 14.sp,
-                                      color: Colors.grey[700],
-                                    ),
-                                  ),
-                                  children: [
-                                    Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16.w,
-                                        vertical: 8.h,
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children:
-                                            order.items.map<Widget>((item) {
-                                              return Padding(
-                                                padding: EdgeInsets.symmetric(
-                                                  vertical: 4.h,
-                                                ),
-                                                child: Row(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8.r,
-                                                          ),
-                                                      child: Image.network(
-                                                        item.image,
-                                                        width: 50.w,
-                                                        height: 50.h,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (
-                                                          context,
-                                                          error,
-                                                          stackTrace,
-                                                        ) {
-                                                          return Container(
-                                                            width: 50.w,
-                                                            height: 50.h,
-                                                            color:
-                                                                Colors
-                                                                    .grey
-                                                                    .shade300,
-                                                            child: Center(
-                                                              child: Icon(
-                                                                Icons
-                                                                    .broken_image,
-                                                                size: 25.sp,
-                                                              ),
-                                                            ),
-                                                          );
-                                                        },
-                                                      ),
-                                                    ),
-                                                    SizedBox(width: 10.w),
-                                                    Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          Text(
-                                                            item.title,
-                                                            style:
-                                                                GoogleFonts.poppins(
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w500,
-                                                                  fontSize:
-                                                                      14.sp,
-                                                                ),
-                                                            maxLines: 2,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                          ),
-                                                          Text(
-                                                            'Adet: ${item.quantity} x \$${item.price.toStringAsFixed(2)}',
-                                                            style: GoogleFonts.poppins(
-                                                              fontSize: 12.sp,
-                                                              color:
-                                                                  Colors
-                                                                      .grey[600],
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              );
-                                            }).toList(),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                      if (history.length > 2)
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _isOrderHistoryExpanded =
-                                  !_isOrderHistoryExpanded;
-                            });
-                          },
-                          child: Text(
-                            _isOrderHistoryExpanded
-                                ? 'Daha Az Göster'
-                                : 'Daha Fazla Göster',
-                            style: GoogleFonts.poppins(
-                              color: const Color(0xFF6D5DF6),
-                              fontWeight: FontWeight.bold,
-                            ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: type(
+                            21,
+                            color: Colors.white,
+                            weight: FontWeight.w700,
                           ),
                         ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          user?.email ?? 'Misafir oturumu',
+                          style: type(14, color: mist, weight: FontWeight.w400),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ),
-              SizedBox(height: 20.h),
-              Container(
-                constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
-                child: ElevatedButton(
-                  onPressed:
-                      profileViewModel.isLoading ||
-                              profileViewModel.currentUser == null
-                          ? null
-                          : _showUpdateProfileOverlay,
-                  style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15.r),
-                    ),
-                    backgroundColor: const Color(0xFF6D5DF6),
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(
-                      vertical: 15.h,
-                      horizontal: 20.w,
+              const Divider(color: Color(0xff395853), height: 34),
+              Row(
+                children: [
+                  Expanded(
+                    child: stat(
+                      Icons.receipt_long_outlined,
+                      orders.count,
+                      'sipariş',
                     ),
                   ),
-                  child:
-                      profileViewModel.isLoading
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : Text(
-                            'Profili Düzenle',
-                            style: GoogleFonts.poppins(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                ),
-              ),
-              SizedBox(height: 20.h),
-              Container(
-                constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
-                child: ElevatedButton(
-                  onPressed: profileViewModel.isLoading ? null : _logout,
-                  style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15.r),
-                    ),
-                    backgroundColor: Colors.redAccent,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(
-                      vertical: 15.h,
-                      horizontal: 20.w,
-                    ),
-                  ),
-                  child:
-                      profileViewModel.isLoading
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : Text(
-                            'Çıkış Yap',
-                            style: GoogleFonts.poppins(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                ),
+                  Expanded(child: stat(Icons.favorite_border, saved, 'favori')),
+                ],
               ),
             ],
           ),
-        );
-      },
+        ),
+        if (user != null && (user.address ?? '').isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Panel(
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: mist,
+                  child: Icon(Icons.location_on_outlined, color: pine),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Teslimat adresi', style: type(15)),
+                      const SizedBox(height: 4),
+                      Text(
+                        user.address!,
+                        style: type(14, color: soft, weight: FontWeight.w400),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 26),
+        Text('Siparişlerim', style: type(21, weight: FontWeight.w800)),
+        const SizedBox(height: 12),
+        if (orders.isLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (orders.error != null)
+          Notice(Icons.warning_amber, orders.error!, action: orders.loadOrders)
+        else if (orders.isEmpty)
+          const Panel(
+            child: Notice(
+              Icons.receipt_long_outlined,
+              'İlk siparişin burada görünecek.',
+            ),
+          )
+        else
+          for (final order in orders.orders)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Panel(
+                padding: 4,
+                child: ExpansionTile(
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  tilePadding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                  leading:
+                      order.items.isEmpty
+                          ? null
+                          : Photo(order.items.first.image, size: 54),
+                  title: Text(
+                    '${order.orderDate.day.toString().padLeft(2, '0')}.${order.orderDate.month.toString().padLeft(2, '0')}.${order.orderDate.year}   ·   ${money(order.totalAmount)}',
+                    style: type(15, weight: FontWeight.w700),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      '${order.items.fold<int>(0, (sum, i) => sum + i.quantity)} ürün  •  ${order.status}',
+                      style: type(13, color: pine),
+                    ),
+                  ),
+                  childrenPadding: const EdgeInsets.fromLTRB(14, 2, 14, 12),
+                  children: [
+                    AmountLine('Sipariş no', order.id),
+                    for (final i in order.items)
+                      AmountLine(
+                        '${i.quantity} × ${i.title}',
+                        money(i.totalPrice),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        TextButton.icon(
+          onPressed: () async {
+            final auth = context.read<AuthViewModel>();
+            await auth.logout();
+            if (context.mounted && auth.error != null) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(auth.error!)));
+            }
+          },
+          icon: const Icon(Icons.logout, size: 19),
+          label: const Text('Çıkış yap'),
+        ),
+      ],
     );
   }
+
+  Widget? ifUser(BuildContext context, bool signedIn) =>
+      signedIn
+          ? TextButton.icon(
+            onPressed:
+                () => showDialog(
+                  context: context,
+                  builder: (_) => const UpdateProfileOverlay(),
+                ),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Düzenle'),
+          )
+          : null;
+  Widget stat(IconData icon, int value, String title) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(icon, color: leaf, size: 20),
+      const SizedBox(width: 7),
+      Text('$value $title', style: type(15, color: Colors.white)),
+    ],
+  );
 }

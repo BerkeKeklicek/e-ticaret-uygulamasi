@@ -1,183 +1,104 @@
-// ignore_for_file: unused_import, unnecessary_import
-
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../viewmodels/auth_viewmodel.dart';
 import '../../viewmodels/cart_viewmodel.dart';
-import 'package:eticaret/views/home/home_screen.dart';
-import 'package:eticaret/views/cart/cart_screen.dart';
-import 'package:eticaret/views/favorites/favorites_screen.dart';
-import 'package:eticaret/views/profile/profile_screen.dart';
+import '../store_ui.dart';
+import '../home/home_screen.dart';
+import '../cart/cart_screen.dart';
+import '../favorites/favorites_screen.dart';
+import '../profile/profile_screen.dart';
 
 class MainLayoutScreen extends StatefulWidget {
   const MainLayoutScreen({super.key});
-
   @override
   State<MainLayoutScreen> createState() => _MainLayoutScreenState();
 }
 
 class _MainLayoutScreenState extends State<MainLayoutScreen> {
-  int _currentIndex = 0;
-  final PageController _pageController = PageController();
-
+  final pages = PageController();
+  int current = 0;
+  void go(int index) => pages.jumpToPage(index);
   @override
   void dispose() {
-    _pageController.dispose();
+    pages.dispose();
     super.dispose();
-  }
-
-  void _onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  void _onCartUpdated() {
-    setState(() {
-      _currentIndex = 2;
-    });
-    _pageController.animateToPage(
-      2,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<AuthViewModel, CartViewModel>(
-      builder: (context, authViewModel, cartViewModel, child) {
-        return Scaffold(
-          body: PageView(
-            controller: _pageController,
-            onPageChanged: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
-            children: [
-              HomeScreen(onCartUpdated: _onCartUpdated),
-              const FavoritesScreen(),
-              CartScreen(onCartUpdated: _onCartUpdated),
-              const ProfileScreen(),
-            ],
-          ),
-          bottomNavigationBar: Container(
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(25),
-                  blurRadius: 10,
-                  offset: const Offset(0, -2),
+    final count = context.select<CartViewModel, int>((m) => m.itemCount);
+    Widget bag(IconData icon) => Badge(
+      isLabelVisible: count > 0,
+      label: Text('$count'),
+      backgroundColor: pine,
+      child: Icon(icon),
+    );
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: PageView(
+              controller: pages,
+              onPageChanged: (i) => setState(() => current = i),
+              children: [
+                HomeScreen(onCartUpdated: () => go(2)),
+                FavoritesScreen(onCartUpdated: () => go(2)),
+                CartScreen(
+                  onOrderCompleted: () => go(3),
+                  onExplore: () => go(0),
                 ),
-              ],
-            ),
-            child: BottomNavigationBar(
-              currentIndex: _currentIndex,
-              onTap: _onTabTapped,
-              type: BottomNavigationBarType.fixed,
-              backgroundColor: Colors.white,
-              selectedItemColor: const Color(0xFF6D5DF6),
-              unselectedItemColor: Colors.grey.shade600,
-              selectedLabelStyle: GoogleFonts.poppins(
-                fontWeight: FontWeight.w600,
-                fontSize: 12.sp,
-              ),
-              unselectedLabelStyle: GoogleFonts.poppins(
-                fontWeight: FontWeight.w500,
-                fontSize: 12.sp,
-              ),
-              items: [
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.home_outlined),
-                  activeIcon: Icon(Icons.home),
-                  label: 'Ana Sayfa',
-                ),
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.favorite_outline),
-                  activeIcon: Icon(Icons.favorite),
-                  label: 'Favoriler',
-                ),
-                BottomNavigationBarItem(
-                  icon: Stack(
-                    children: [
-                      const Icon(Icons.shopping_cart_outlined),
-                      if (cartViewModel.cartItems.isNotEmpty)
-                        Positioned(
-                          right: 0,
-                          top: 0,
-                          child: Container(
-                            padding: EdgeInsets.all(2.w),
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                            constraints: BoxConstraints(
-                              minWidth: 16.w,
-                              minHeight: 16.h,
-                            ),
-                            child: Text(
-                              '${cartViewModel.cartItems.length}',
-                              style: GoogleFonts.poppins(
-                                color: Colors.white,
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  activeIcon: Stack(
-                    children: [
-                      const Icon(Icons.shopping_cart),
-                      if (cartViewModel.cartItems.isNotEmpty)
-                        Positioned(
-                          right: 0,
-                          top: 0,
-                          child: Container(
-                            padding: EdgeInsets.all(2.w),
-                            decoration: BoxDecoration(
-                              color: Colors.red,
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
-                            constraints: BoxConstraints(
-                              minWidth: 16.w,
-                              minHeight: 16.h,
-                            ),
-                            child: Text(
-                              '${cartViewModel.cartItems.length}',
-                              style: GoogleFonts.poppins(
-                                color: Colors.white,
-                                fontSize: 10.sp,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  label: 'Sepet',
-                ),
-                const BottomNavigationBarItem(
-                  icon: Icon(Icons.person_outline),
-                  activeIcon: Icon(Icons.person),
-                  label: 'Profil',
-                ),
+                const ProfileScreen(),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (s) =>
+                type(12, color: s.contains(WidgetState.selected) ? pine : soft),
+          ),
+          iconTheme: WidgetStateProperty.resolveWith(
+            (s) => IconThemeData(
+              color: s.contains(WidgetState.selected) ? pine : soft,
+              size: 23,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: current,
+          onDestinationSelected: go,
+          height: 72,
+          backgroundColor: Colors.white,
+          indicatorColor: mist,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.grid_view_outlined),
+              selectedIcon: Icon(Icons.grid_view_rounded),
+              label: 'Keşfet',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: Icon(Icons.favorite),
+              label: 'Favoriler',
+            ),
+            NavigationDestination(
+              icon: bag(Icons.shopping_bag_outlined),
+              selectedIcon: bag(Icons.shopping_bag),
+              label: 'Sepet',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profil',
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -79,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF6D5DF6), Colors.black],
+            colors: [Color(0xFF07584C), Color(0xFF102F2B)],
           ),
         ),
         child: Center(
@@ -117,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           SizedBox(height: yukseklik * 0.01),
                           Text(
-                            "Hesabınıza giriş yapmak için bilgilerinizi girin",
+                            "Bu cihazda oluşturduğun hesapla giriş yap.",
                             textAlign: TextAlign.center,
                             style: GoogleFonts.poppins(
                               fontSize: genislik * 0.045,
@@ -204,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ? null
                                       : _performLogin,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF6D5DF6),
+                                backgroundColor: const Color(0xFF07584C),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(15.r),
                                 ),
@@ -263,7 +263,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       fontWeight: FontWeight.bold,
                                       color:
                                           uyeOlHover
-                                              ? const Color(0xFF6D5DF6)
+                                              ? const Color(0xFF07584C)
                                               : Colors.blue,
                                       decoration: TextDecoration.underline,
                                     ),

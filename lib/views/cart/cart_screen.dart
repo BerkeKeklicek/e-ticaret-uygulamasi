@@ -1,337 +1,187 @@
-// ignore_for_file: deprecated_member_use, unused_import
-
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:eticaret/views/payment/payment_screen.dart';
 import 'package:provider/provider.dart';
 import '../../viewmodels/cart_viewmodel.dart';
+import '../payment/payment_screen.dart';
+import '../store_ui.dart';
 
-class CartScreen extends StatefulWidget {
-  final VoidCallback? onOrderCompleted;
-  final VoidCallback? onCartUpdated;
-
-  const CartScreen({super.key, this.onOrderCompleted, this.onCartUpdated});
-
-  @override
-  State<CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends State<CartScreen> {
+class CartScreen extends StatelessWidget {
+  const CartScreen({super.key, this.onOrderCompleted, this.onExplore});
+  final VoidCallback? onOrderCompleted, onExplore;
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Sepetim',
-          style: GoogleFonts.poppins(
-            fontSize: 22.sp,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
+    final cart = context.watch<CartViewModel>();
+    final ready = !cart.isLoading && cart.error == null && !cart.isEmpty;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+            children: [
+              Heading(
+                'Sepetim',
+                trailing: Text(
+                  '${cart.itemCount} ürün',
+                  style: type(14, color: soft),
+                ),
+              ),
+              if (cart.isLoading)
+                const Center(child: CircularProgressIndicator())
+              else if (cart.error != null)
+                Notice(Icons.warning_amber, cart.error!, action: cart.loadCart)
+              else if (cart.isEmpty)
+                Notice(
+                  Icons.shopping_bag_outlined,
+                  'Sepetin henüz boş.',
+                  label: 'Ürünleri keşfet',
+                  action: onExplore,
+                )
+              else ...[
+                const Panel(
+                  color: mist,
+                  padding: 14,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.local_shipping_outlined,
+                        color: pine,
+                        size: 21,
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Tüm siparişlerde ücretsiz kargo',
+                          style: TextStyle(
+                            color: pine,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (final item in cart.cartItems)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Panel(
+                      padding: 12,
+                      child: Row(
+                        children: [
+                          Photo(
+                            item.image,
+                            size:
+                                MediaQuery.sizeOf(context).width < 360
+                                    ? 60
+                                    : 86,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        item.title,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: type(15),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Ürünü kaldır',
+                                      onPressed:
+                                          () => cart.removeAllFromCart(item.id),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                        color: soft,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      money(item.totalPrice),
+                                      style: type(
+                                        17,
+                                        color: pine,
+                                        weight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    StepperControl(
+                                      item.quantity,
+                                      () => cart.decrementQuantity(item.id),
+                                      () => cart.incrementQuantity(item.id),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Panel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Sipariş özeti',
+                        style: type(18, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      AmountLine('Ara toplam', money(cart.totalPrice)),
+                      const AmountLine('Kargo', 'Ücretsiz', tint: true),
+                      const Divider(height: 24),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.local_offer_outlined,
+                            size: 19,
+                            color: pine,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Kuponunu ödeme adımında seçebilirsin.',
+                              style: type(
+                                13,
+                                color: soft,
+                                weight: FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        centerTitle: false,
-        elevation: 0,
-        backgroundColor: const Color(0xFF6D5DF6),
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, size: 28.sp),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-      ),
-      body: Consumer<CartViewModel>(
-        builder: (context, viewModel, child) {
-          if (viewModel.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (viewModel.error != null) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64.sp, color: Colors.red),
-                  SizedBox(height: 16.h),
-                  Text(
-                    viewModel.error!,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 16.sp,
-                      color: Colors.red,
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  ElevatedButton(
-                    onPressed: () => viewModel.loadCart(),
-                    child: const Text('Tekrar Dene'),
-                  ),
-                ],
+        if (ready)
+          ActionBar(
+            'Ödemeye geç',
+            cart.totalPrice,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder:
+                    (_) => PaymentScreen(onOrderCompleted: onOrderCompleted),
               ),
-            );
-          }
-
-          if (viewModel.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.shopping_cart_outlined,
-                    size: 80.sp,
-                    color: Colors.grey.shade400,
-                  ),
-                  SizedBox(height: 16.h),
-                  Text(
-                    'Sepetinizde ürün bulunmamaktadır.',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 18.sp,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          return Column(
-            children: [
-              SizedBox(height: 10.h),
-              Expanded(
-                child: ListView.builder(
-                  padding: EdgeInsets.all(10.w),
-                  itemCount: viewModel.cartItems.length,
-                  itemBuilder: (context, index) {
-                    final item = viewModel.cartItems[index];
-                    return Card(
-                      elevation: 6,
-                      margin: EdgeInsets.symmetric(
-                        vertical: 8.h,
-                        horizontal: 5.w,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15.r),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(10.w),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(10.r),
-                              child: Image.network(
-                                item.image,
-                                width: 90.w,
-                                height: 90.h,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Container(
-                                    width: 90.w,
-                                    height: 90.h,
-                                    color: Colors.grey.shade300,
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.broken_image,
-                                        size: 40.sp,
-                                        color: Colors.grey.shade600,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                loadingBuilder: (
-                                  context,
-                                  child,
-                                  loadingProgress,
-                                ) {
-                                  if (loadingProgress == null) return child;
-                                  return Center(
-                                    child: CircularProgressIndicator(
-                                      color: const Color(0xFF6D5DF6),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            SizedBox(width: 15.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.title,
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 16.sp,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  SizedBox(height: 5.h),
-                                  Text(
-                                    '\$${item.price.toStringAsFixed(2)}',
-                                    style: GoogleFonts.poppins(
-                                      fontSize: 15.sp,
-                                      color: Colors.grey.shade700,
-                                    ),
-                                  ),
-                                  SizedBox(height: 5.h),
-                                  Row(
-                                    children: [
-                                      IconButton(
-                                        icon: Icon(
-                                          Icons.remove_circle,
-                                          color: Colors.red.shade400,
-                                          size: 28.sp,
-                                        ),
-                                        onPressed: () {
-                                          viewModel.removeFromCart(item.id);
-                                        },
-                                      ),
-                                      Text(
-                                        item.quantity.toString(),
-                                        style: GoogleFonts.poppins(
-                                          fontSize: 16.sp,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: Icon(
-                                          Icons.add_circle,
-                                          color: Colors.green.shade400,
-                                          size: 28.sp,
-                                        ),
-                                        onPressed: () {
-                                          viewModel.addToCart(item.toJson());
-                                        },
-                                      ),
-                                      const Spacer(),
-                                      IconButton(
-                                        icon: Icon(
-                                          Icons.delete,
-                                          color: Colors.red,
-                                          size: 28.sp,
-                                        ),
-                                        onPressed: () {
-                                          viewModel.removeAllFromCart(item.id);
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: const Text(
-                                                'Ürün sepetten kaldırıldı!',
-                                              ),
-                                              behavior:
-                                                  SnackBarBehavior.floating,
-                                              duration: const Duration(
-                                                milliseconds: 800,
-                                              ),
-                                              backgroundColor: Colors.redAccent,
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 15.h),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 10,
-                      offset: const Offset(0, -5),
-                    ),
-                  ],
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(20.r),
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Toplam:',
-                          style: GoogleFonts.poppins(
-                            fontSize: 20.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black87,
-                          ),
-                        ),
-                        Text(
-                          '\$${viewModel.totalPrice.toStringAsFixed(2)}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 22.sp,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF6D5DF6),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 15.h),
-                    Container(
-                      constraints: BoxConstraints(
-                        minHeight: 55.h,
-                        maxHeight: 70.h,
-                      ),
-                      child: ElevatedButton(
-                        onPressed:
-                            viewModel.isEmpty
-                                ? null
-                                : () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder:
-                                          (context) => PaymentScreen(
-                                            onOrderCompleted:
-                                                widget.onOrderCompleted,
-                                          ),
-                                    ),
-                                  );
-                                },
-                        style: ElevatedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15.r),
-                          ),
-                          backgroundColor: const Color(0xFF6D5DF6),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: Colors.grey.shade400,
-                          disabledForegroundColor: Colors.grey.shade600,
-                          padding: EdgeInsets.symmetric(
-                            vertical: 15.h,
-                            horizontal: 20.w,
-                          ),
-                        ),
-                        child: Text(
-                          'Ödemeye Geç',
-                          style: GoogleFonts.poppins(
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+            ),
+          ),
+      ],
     );
   }
 }

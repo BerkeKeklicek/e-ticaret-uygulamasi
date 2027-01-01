@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'views/store_ui.dart';
 import 'services/shop_store.dart';
 import 'views/main_layout/main_layout_screen.dart';
 import 'views/welcome/welcome_screen.dart';
@@ -103,51 +103,9 @@ class MyApp extends StatelessWidget {
       splitScreenMode: true,
       builder: (_, child) {
         return MaterialApp(
-          title: 'E-Ticaret Uygulaması',
+          title: 'Al ve Götür',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            primarySwatch: Colors.blue,
-            scaffoldBackgroundColor: const Color(0xFFFCFDF2),
-            visualDensity: VisualDensity.adaptivePlatformDensity,
-            fontFamily: GoogleFonts.poppins().fontFamily,
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6D5DF6),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                padding: EdgeInsets.symmetric(vertical: 16.h),
-                textStyle: GoogleFonts.poppins(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            inputDecorationTheme: InputDecorationTheme(
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-              fillColor: Colors.grey[100],
-              hintStyle: GoogleFonts.poppins(
-                fontSize: 14.sp,
-                color: Colors.grey[600],
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                vertical: 12.h,
-                horizontal: 15.w,
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
-                borderSide: const BorderSide(
-                  color: Color(0xFF3D8BFF),
-                  width: 1.5,
-                ),
-              ),
-            ),
-          ),
+          theme: shopTheme(),
           home: signedIn ? const MainLayoutScreen() : const WelcomeScreen(),
         );
       },

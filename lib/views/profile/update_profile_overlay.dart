@@ -82,7 +82,7 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF6D5DF6),
+        color: const Color(0xFF07584C),
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
       child: Row(
@@ -198,7 +198,7 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
             child: Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
-                color: const Color(0xFF6D5DF6),
+                color: const Color(0xFF07584C),
                 shape: BoxShape.circle,
               ),
               child: Icon(Icons.camera_alt, size: 20.sp, color: Colors.white),
@@ -226,7 +226,7 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
-        prefixIcon: Icon(icon, color: const Color(0xFF6D5DF6)),
+        prefixIcon: Icon(icon, color: const Color(0xFF07584C)),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12.r),
@@ -234,7 +234,7 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12.r),
-          borderSide: const BorderSide(color: Color(0xFF6D5DF6), width: 2),
+          borderSide: const BorderSide(color: Color(0xFF07584C), width: 2),
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12.r),
@@ -253,7 +253,7 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
       child: ElevatedButton(
         onPressed: _isLoading ? null : () => _updateProfile(profileViewModel),
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF6D5DF6),
+          backgroundColor: const Color(0xFF07584C),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12.r),
           ),

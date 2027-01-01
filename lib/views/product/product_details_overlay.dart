@@ -1,304 +1,265 @@
-// ignore_for_file: use_build_context_synchronously, deprecated_member_use, unused_import
-
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../models/product.dart';
 import '../../viewmodels/cart_viewmodel.dart';
 import '../../viewmodels/favorites_viewmodel.dart';
-import '../../models/product.dart';
+import '../store_ui.dart';
 
-class ProductDetailsOverlay extends StatefulWidget {
-  final Map<String, dynamic> product;
-  final bool showFavoriteButton;
-  final VoidCallback? onCartUpdated;
-
-  const ProductDetailsOverlay({
-    super.key,
-    required this.product,
-    this.showFavoriteButton = true,
-    this.onCartUpdated,
-  });
-
-  @override
-  State<ProductDetailsOverlay> createState() => _ProductDetailsOverlayState();
+void showProduct(
+  BuildContext context,
+  Product product,
+  VoidCallback? openCart,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: paper,
+    showDragHandle: true,
+    builder:
+        (_) => ProductDetailsOverlay(product: product, onCartUpdated: openCart),
+  );
 }
 
-class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
-  int selectedQuantity = 1;
+Future<bool> addProduct(BuildContext context, Product p, int quantity) async {
+  final success = await context.read<CartViewModel>().addToCart(
+    p.toJson(),
+    quantity: quantity,
+  );
+  if (context.mounted) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(
+            success ? 'Ürün sepete eklendi.' : 'Sepet güncellenemedi.',
+          ),
+        ),
+      );
+  }
+  return success;
+}
 
+class Heart extends StatelessWidget {
+  const Heart(this.product, {super.key});
+  final Product product;
   @override
   Widget build(BuildContext context) {
-    return Consumer2<CartViewModel, FavoritesViewModel>(
-      builder: (context, cartViewModel, favoritesViewModel, child) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          child: Container(
-            width: double.infinity,
-            height: 0.8.sh,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            child: Column(
-              children: [
-                _buildImageSection(favoritesViewModel),
-
-                Expanded(child: _buildDetailsSection(cartViewModel)),
-              ],
-            ),
-          ),
-        );
+    final saved = context.select<FavoritesViewModel, bool>(
+      (vm) => vm.isFavorite(product.id),
+    );
+    return IconButton(
+      tooltip: saved ? 'Favorilerden çıkar' : 'Favorilere ekle',
+      icon: Icon(
+        saved ? Icons.favorite : Icons.favorite_border,
+        color: saved ? const Color(0xffce4848) : ink,
+        size: 21,
+      ),
+      onPressed: () {
+        final vm = context.read<FavoritesViewModel>();
+        if (saved) {
+          vm.removeFromFavorites(product.id);
+        } else {
+          vm.addToFavorites(product);
+        }
       },
     );
   }
+}
 
-  Widget _buildImageSection(FavoritesViewModel favoritesViewModel) {
-    return Stack(
-      children: [
-        Container(
-          width: double.infinity,
-          height: 0.4.sh,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-            child: Image.network(
-              widget.product['image'],
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  color: Colors.grey.shade300,
-                  child: Center(
-                    child: Icon(
-                      Icons.broken_image,
-                      size: 80.sp,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-
-        Positioned.fill(
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black.withOpacity(0.3)],
-              ),
-            ),
-          ),
-        ),
-
-        Positioned(
-          top: 16.h,
-          right: 16.w,
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.9),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: Icon(Icons.close, size: 24.sp),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
-        ),
-
-        if (widget.showFavoriteButton)
-          Positioned(
-            top: 16.h,
-            left: 16.w,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.9),
-                shape: BoxShape.circle,
-              ),
-              child: IconButton(
-                icon: Icon(
-                  favoritesViewModel.isFavorite(widget.product['id'])
-                      ? Icons.favorite
-                      : Icons.favorite_border,
-                  color:
-                      favoritesViewModel.isFavorite(widget.product['id'])
-                          ? Colors.red
-                          : Colors.grey,
-                  size: 24.sp,
-                ),
-                onPressed: () {
-                  if (favoritesViewModel.isFavorite(widget.product['id'])) {
-                    favoritesViewModel.removeFromFavorites(
-                      widget.product['id'],
-                    );
-                  } else {
-                    final product = Product.fromJson(widget.product);
-                    favoritesViewModel.addToFavorites(product);
-                  }
-                },
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildDetailsSection(CartViewModel cartViewModel) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            widget.product['title'],
-            style: GoogleFonts.poppins(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          SizedBox(height: 8.h),
-
-          Text(
-            '\$${widget.product['price'].toStringAsFixed(2)}',
-            style: GoogleFonts.poppins(
-              fontSize: 24.sp,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF6D5DF6),
-            ),
-          ),
-          SizedBox(height: 16.h),
-
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-            decoration: BoxDecoration(
-              color: const Color(0xFF6D5DF6).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            child: Text(
-              widget.product['category'],
-              style: GoogleFonts.poppins(
-                fontSize: 14.sp,
-                color: const Color(0xFF6D5DF6),
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          SizedBox(height: 16.h),
-
-          Text(
-            'Açıklama',
-            style: GoogleFonts.poppins(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            widget.product['description'] ?? 'Açıklama bulunmuyor.',
-            style: GoogleFonts.poppins(
-              fontSize: 14.sp,
-              color: Colors.grey.shade600,
-              height: 1.5,
-            ),
-          ),
-          SizedBox(height: 20.h),
-
-          Row(
+class ProductGrid extends StatelessWidget {
+  const ProductGrid(this.items, this.openCart, {super.key});
+  final List<Product> items;
+  final VoidCallback? openCart;
+  @override
+  Widget build(BuildContext context) => SliverGrid.builder(
+    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: MediaQuery.sizeOf(context).width >= 650 ? 3 : 2,
+      mainAxisExtent: 196 + MediaQuery.textScalerOf(context).scale(58),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+    ),
+    itemCount: items.length,
+    itemBuilder: (context, i) {
+      final p = items[i];
+      return Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(21),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => showProduct(context, p, openCart),
+          child: Column(
             children: [
-              Text(
-                'Miktar:',
-                style: GoogleFonts.poppins(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SizedBox(width: 16.w),
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade300),
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    IconButton(
-                      icon: Icon(Icons.remove, size: 20.sp),
-                      onPressed:
-                          selectedQuantity > 1
-                              ? () => setState(() => selectedQuantity--)
-                              : null,
-                    ),
-                    Text(
-                      selectedQuantity.toString(),
-                      style: GoogleFonts.poppins(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(25, 17, 25, 12),
+                      child: Image.network(
+                        p.image,
+                        fit: BoxFit.contain,
+                        errorBuilder:
+                            (_, e, s) => const Icon(
+                              Icons.image_not_supported_outlined,
+                              color: soft,
+                            ),
                       ),
                     ),
-                    IconButton(
-                      icon: Icon(Icons.add, size: 20.sp),
-                      onPressed: () => setState(() => selectedQuantity++),
+                    Positioned(top: 0, right: 0, child: Heart(p)),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(13, 0, 9, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            category(p.category),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: type(12, color: soft),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 16,
+                          color: Color(0xffe19613),
+                        ),
+                        Text(p.rating.toStringAsFixed(1), style: type(12)),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      p.title,
+                      style: type(14),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              money(p.price),
+                              style: type(17, weight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                        IconButton.filled(
+                          tooltip: 'Sepete ekle',
+                          onPressed: () => addProduct(context, p, 1),
+                          icon: const Icon(Icons.add, size: 20),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const Spacer(),
+        ),
+      );
+    },
+  );
+}
 
-          SizedBox(
-            width: double.infinity,
-            height: 50.h,
-            child: ElevatedButton(
-              onPressed: () async {
-                final amount = selectedQuantity;
-                final saved = await cartViewModel.addToCart(
-                  widget.product,
-                  quantity: amount,
-                );
-                if (!context.mounted) return;
-                if (!saved) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Ürün sepete eklenemedi.')),
-                  );
-                  return;
-                }
+class ProductDetailsOverlay extends StatefulWidget {
+  const ProductDetailsOverlay({
+    super.key,
+    required this.product,
+    this.onCartUpdated,
+  });
+  final Product product;
+  final VoidCallback? onCartUpdated;
+  @override
+  State<ProductDetailsOverlay> createState() => _DetailsState();
+}
 
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('$amount adet ürün sepete eklendi!'),
-                    backgroundColor: Colors.green,
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
-
-                widget.onCartUpdated?.call();
-                Navigator.of(context).pop();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6D5DF6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-              ),
-              child: Text(
-                'Sepete Ekle',
-                style: GoogleFonts.poppins(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+class _DetailsState extends State<ProductDetailsOverlay> {
+  int quantity = 1;
+  bool busy = false;
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.product;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Panel(
+              child: Stack(
+                alignment: Alignment.topRight,
+                children: [
+                  Center(child: Photo(p.image, size: 218, bg: Colors.white)),
+                  Heart(p),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Text(category(p.category), style: type(14, color: pine)),
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.star_rounded,
+                  color: Color(0xffe19613),
+                  size: 18,
+                ),
+                Text(p.rating.toStringAsFixed(1), style: type(14)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(p.title, style: type(22, weight: FontWeight.w800)),
+            const SizedBox(height: 12),
+            Text(
+              p.description,
+              style: type(14, weight: FontWeight.w400, color: soft),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(money(quantity * p.price), style: type(24)),
+                ),
+                StepperControl(
+                  quantity,
+                  quantity == 1 ? null : () => setState(() => quantity--),
+                  () => setState(() => quantity++),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed:
+                    busy
+                        ? null
+                        : () async {
+                          setState(() => busy = true);
+                          final saved = await addProduct(context, p, quantity);
+                          if (!context.mounted) return;
+                          if (saved) {
+                            Navigator.pop(context);
+                            widget.onCartUpdated?.call();
+                          } else {
+                            setState(() => busy = false);
+                          }
+                        },
+                child: const Text('Sepete ekle'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
