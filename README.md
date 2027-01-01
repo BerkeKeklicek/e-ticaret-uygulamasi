@@ -1,84 +1,89 @@
-<h1 align="center">Al ve Götür</h1>
+![Al ve Götür — Flutter mobil mağaza](docs/gorseller/kapak-a9cad58d.png)
 
 <p align="center">
-  A Turkish-language Flutter storefront with a live catalog, local accounts and simulated checkout.
+  <a href="#ekranlar">Ekranlar</a> &nbsp; · &nbsp;
+  <a href="#kurulum">Kurulum</a> &nbsp; · &nbsp;
+  <a href="#mimari">Mimari</a> &nbsp; · &nbsp;
+  <a href="#testler">Testler</a> &nbsp; · &nbsp;
+  <a href="LICENSE">MIT Lisansı</a>
 </p>
+
+**Al ve Götür**, Flutter ile geliştirdiğim Türkçe bir alışveriş uygulaması. Ürün kataloğunu [Fake Store API](https://fakestoreapi.com/products) üzerinden alıyor. Kullanıcılar ürünleri karşılaştırabiliyor, favorilerine ekleyebiliyor ve kupon kullanarak örnek bir sipariş oluşturabiliyor.
+
+## Ekranlar
+
+### Keşfet · Ürün detayı · Favoriler
 
 <p align="center">
-  <strong>Flutter</strong> &nbsp;·&nbsp; Dart &nbsp;·&nbsp; Provider &nbsp;·&nbsp; Dio &nbsp;·&nbsp; SharedPreferences
+  <a href="docs/gorseller/kesfet-e210c8cd.png"><img width="31%" src="docs/gorseller/kesfet-e210c8cd.png" alt="Ürün arama, kategori filtreleri ve günün seçimi"></a>
+  <a href="docs/gorseller/urun-detayi-a889a302.png"><img width="31%" src="docs/gorseller/urun-detayi-a889a302.png" alt="Ürün açıklaması, puanı ve adet seçimi"></a>
+  <a href="docs/gorseller/favoriler-85820e6a.png"><img width="31%" src="docs/gorseller/favoriler-85820e6a.png" alt="Kullanıcının favorilerine eklediği ürünler"></a>
 </p>
+
+Ürünleri isme veya açıklamaya göre ara, kategoriyle filtrele ve fiyat ya da puana göre sırala. Ürün kartındaki **+** ile sepete tek ürün ekleyebilir, detay ekranından adedi seçebilirsin.
+
+### Sepet · Ödeme · Profil
 
 <p align="center">
-  <a href="#run-locally">Run locally</a> &nbsp; / &nbsp;
-  <a href="#inside-the-app">Architecture</a> &nbsp; / &nbsp;
-  <a href="#verification">Tests</a> &nbsp; / &nbsp;
-  <a href="LICENSE">MIT license</a>
+  <a href="docs/gorseller/sepet-da8097f0.png"><img width="31%" src="docs/gorseller/sepet-da8097f0.png" alt="Üç ürün içeren sepet ve ara toplam"></a>
+  <a href="docs/gorseller/odeme-c1260ed9.png"><img width="31%" src="docs/gorseller/odeme-c1260ed9.png" alt="KUPON10 indirimi uygulanan örnek ödeme"></a>
+  <a href="docs/gorseller/profil-897c4039.png"><img width="31%" src="docs/gorseller/profil-897c4039.png" alt="Profil ve son siparişin kayıtlı tutarı"></a>
 </p>
 
-## Storefront
+Bu örnekte üç ürünün toplamı **143,24 USD**. `KUPON10` ile **14,32 USD** indirim uygulanıyor. Sipariş tamamlandığında sepet boşalıyor ve **128,92 USD** tutarındaki sipariş profilde görünüyor.
 
-| Discover | Product details | Favorites |
-| :---: | :---: | :---: |
-| [![Catalog with a featured jacket and category filters](screenshots/home.png)](screenshots/home.png) | [![Product sheet with a quantity selector](screenshots/detail.png)](screenshots/detail.png) | [![Saved items for the active account](screenshots/favorites.png)](screenshots/favorites.png) |
+<sub>Görseller, Flutter arayüzünden 824 × 1784 piksel olarak alındı. Ürünler Fake Store API’den, kullanıcı bilgileri örnek bir hesaptan geliyor. Görselleri büyütmek için üzerlerine tıklayabilirsin.</sub>
 
-Search by title or description, filter by category and sort by price or rating. Open a product to choose a quantity, or use the **+** button to add one unit directly from the grid.
+## Kurulum
 
-| Shopping cart | Checkout | Profile & orders |
-| :---: | :---: | :---: |
-| [![Shopping cart with quantity controls and a subtotal](screenshots/cart.png)](screenshots/cart.png) | [![Delivery form and coupon applied to a demo order](screenshots/payment.png)](screenshots/payment.png) | [![Local profile and expandable order history](screenshots/profile.png)](screenshots/profile.png) |
+Flutter SDK, Dart 3.7 veya uyumlu bir Dart 3 sürümü ve bir Android cihaz ya da emülatör gerekiyor. Katalog ve ürün görselleri için internet bağlantısı yeterli. API anahtarı gerekmiyor.
 
-The screenshots were captured from Flutter widgets at 412 × 892 logical pixels using a fictional local account and a cached [Fake Store API](https://fakestoreapi.com/products) response. Product names, images and USD prices come from the catalog.
-
-## Run locally
-
-Use Flutter with Dart 3.7 or a compatible Dart 3 release, plus an Android emulator or a connected device. The catalog and remote images require internet access. No API key or backend setup is required.
-
-```sh
+```bash
 git clone https://github.com/BerkeKeklicek/e-ticaret-uygulamasi.git
 cd e-ticaret-uygulamasi
 flutter pub get
 flutter run
 ```
 
-### Try a complete order
-
-1. Choose **Misafir olarak devam et** to browse as a guest, or create a local account and sign in.
-2. Add products worth at least **$20**. Open **Sepet** and select **Ödemeye geç**.
-3. Enter fictional delivery details. Choose **KUPON10** for 10% off a $20 subtotal or **KUPON50** for 50% off a $100 subtotal.
-4. Tap **Siparişi tamamla**. Open the latest order in **Profil** and verify that the cart is empty.
+**İlk deneme için** misafir olarak devam et veya cihazında bir hesap oluştur. Sepete ürün ekleyip **Ödemeye geç** seçeneğine dokun. En az 20 USD tutarındaki sepetlerde `KUPON10` ile %10, en az 100 USD tutarındaki sepetlerde `KUPON50` ile %50 indirim uygulanır.
 
 > [!NOTE]
-> Checkout is a simulation. It collects no card credentials, processes no payment and sends no order to a merchant. Use fictional profile details and a unique demo password.
+> Ödeme ekranı bir simülasyondur. Kart bilgisi istenmez, para çekilmez ve satıcıya sipariş gönderilmez. Deneme sırasında örnek kişisel bilgiler ve başka yerde kullanmadığın bir parola kullan.
 
-## Inside the app
+## Mimari
 
-The app follows an MVVM-style structure. Provider scopes the shopping state to the active account. Switching accounts replaces the navigation stack and creates a separate set of view models.
+Uygulamada **MVVM** yaklaşımını kullandım. Ekranlar, kullanıcı etkileşimlerini ilgili ViewModel’e iletiyor. **Provider** ve **ChangeNotifier**, değişen verileri ilgili bileşenlere aktarıyor.
 
-| Responsibility | Implementation |
+| Bileşen | Sorumluluk |
 | --- | --- |
-| Session lifecycle | [SessionRoot](lib/main.dart) restores local sign-in or guest mode and scopes the providers. |
-| Catalog | [ProductService](lib/services/product_service.dart) loads products through Dio. [ProductViewModel](lib/viewmodels/product_viewmodel.dart) applies search and category filters in memory. |
-| Shared visual system | [Store UI](lib/views/store_ui.dart) defines the palette, typography, quantity controls, totals and checkout actions. |
-| Checkout | [ShopStore](lib/services/shop_store.dart) queues writes and saves the updated cart and order history together. |
-| Local accounts | [UserService](lib/services/user_service.dart) manages profiles and migrates legacy password records to salted PBKDF2-HMAC-SHA256 values. |
+| [Oturum yönetimi](lib/main.dart) | Uygulama açıldığında oturumu geri yükler. Hesap değiştiğinde önceki ekranları ve hesaba bağlı durumu yeniler. |
+| [Ürün servisi](lib/services/product_service.dart) | Dio ile ürünleri API’den alır ve ağ hatalarını işler. |
+| [Katalog](lib/viewmodels/product_viewmodel.dart) | Arama metnini ve kategori seçimini birlikte uygular. |
+| [Sepet ve siparişler](lib/services/shop_store.dart) | Kayıt işlemlerini sıraya alır. Sepeti ve sipariş geçmişini aynı kayıtta günceller. |
+| [Hesaplar](lib/services/user_service.dart) | Yerel profilleri yönetir. Eski parola kayıtlarını kullanıcıya özgü rastgele tuzla PBKDF2-HMAC-SHA256 biçimine taşır. |
+| [Ortak arayüz](lib/views/store_ui.dart) | Renkleri, yazı stillerini, adet seçiciyi ve ödeme çubuğunu ortak bileşenlerde toplar. |
 
-### Why the cart and order history share a record
+### Sipariş kaydedilemezse ne olur?
 
-A checkout can fail after the user taps the button. The store checks that the cart still matches the submitted items, then writes one snapshot with the new order and an empty cart. The UI publishes that change only after the write succeeds. A failed write leaves the cart available for another attempt.
+Kullanıcı siparişi onayladığında uygulama önce sepetin değişmediğini kontrol eder. Ardından yeni siparişle boş sepeti tek kayıtta saklar. Kayıt başarılı olursa ekran güncellenir. İşlem başarısız olursa kullanıcı sepetini kaybetmeden yeniden deneyebilir.
 
-### Storage boundaries
+### Yerel verilerin sınırları
 
-Accounts, favorites and orders stay on the device. Guest sessions share one guest shopping history per installation. Older records without a reliable owner remain untouched. SharedPreferences provides neither server-side authentication nor durable transaction guarantees.
+Hesaplar, favoriler, sepet ve siparişler **SharedPreferences** ile cihazda tutulur. Her hesabın verileri ayrıdır. Aynı cihazdaki misafir oturumları ortak alışveriş geçmişini kullanır. Cihazlar arasında eşitleme ve sunucu üzerinden kimlik doğrulama yoktur. Bu depolama yaklaşımı gerçek ödeme işlemleri için tasarlanmamıştır.
 
-## Verification
+## Testler
 
-```sh
+```bash
 flutter analyze
 flutter test
 ```
 
-The [test suite](test/widget_test.dart) uses in-memory preferences. It covers catalog parsing, favorites, quantity changes, account isolation, failed and duplicate checkouts, password migration, session restoration and cart widget updates.
+[Dokuz otomatik test](test/widget_test.dart), canlı API bağlantısı gerektirmeden aşağıdaki davranışları kontrol eder.
+
+- **Katalog ve sepet** — Ürün puanlarının okunması, art arda ekleme, adet değişiklikleri ve toplamın ekrana yansıması.
+- **Hesaplar** — Favorilerin ve alışveriş verilerinin kullanıcıya göre ayrılması, eski parolaların taşınması ve oturumun geri yüklenmesi.
+- **Siparişler** — Başarısız kayıtta sepetin korunması, yinelenen siparişlerin önlenmesi ve sipariş içeriğinin saklanması.
 
 ---
 
-Built by [Şükrü Berke Keklicek](https://github.com/BerkeKeklicek) · [MIT License](LICENSE)
+[Şükrü Berke Keklicek](https://github.com/BerkeKeklicek) · [MIT Lisansı](LICENSE)
