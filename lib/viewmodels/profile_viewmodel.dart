@@ -87,6 +87,7 @@ class ProfileViewModel extends ChangeNotifier {
     try {
       final success = await _userService.updatePassword(
         _currentUser!.email,
+        currentPassword,
         newPassword,
       );
       if (!success) {
@@ -94,18 +95,6 @@ class ProfileViewModel extends ChangeNotifier {
       }
     } catch (e) {
       _setError('Şifre güncellenirken hata oluştu: $e');
-    } finally {
-      _setLoading(false);
-    }
-  }
-
-  Future<void> logout() async {
-    _setLoading(true);
-    try {
-      await _userService.logout();
-      _currentUser = null;
-    } catch (e) {
-      _setError('Çıkış yapılırken hata oluştu: $e');
     } finally {
       _setLoading(false);
     }

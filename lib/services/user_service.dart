@@ -1,48 +1,72 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
+import 'local_password.dart';
 
 class UserService {
-  static const String _userListKey = 'users';
-  static const String _loggedInUserKey = 'logged_in_user';
+  static const _accounts = 'accounts.v1';
+  static const _session = 'logged_in_user';
+
+  Map<String, String> _read(SharedPreferences prefs) =>
+      Map<String, String>.from(jsonDecode(prefs.getString(_accounts) ?? '{}'));
+
+  Future<void> _save(SharedPreferences prefs, Map<String, String> data) async {
+    if (!await prefs.setString(_accounts, jsonEncode(data))) {
+      throw StateError('Hesap kaydedilemedi.');
+    }
+  }
+
+  // Called before showing the login form. A retry keeps already migrated users.
+  Future<void> migrate() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey('users')) {
+      final accounts = _read(prefs);
+      for (final row in prefs.getStringList('users')!) {
+        final split = row.indexOf('|');
+        if (split < 1) throw const FormatException('Geçersiz hesap kaydı');
+        final email = row.substring(0, split).toLowerCase();
+        accounts[email] ??= await LocalPassword.encode(
+          row.substring(split + 1),
+        );
+      }
+      await _save(prefs, accounts);
+      if (!await prefs.remove('users')) {
+        throw StateError('Taşıma tamamlanamadı.');
+      }
+    }
+    for (final key in ['user', 'isLoggedIn']) {
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    }
+  }
 
   Future<User?> register(String name, String email, String password) async {
     final prefs = await SharedPreferences.getInstance();
-    final users = prefs.getStringList(_userListKey) ?? [];
-    final emailKey = email.toLowerCase();
-
-    if (users.any((u) => u.split('|')[0] == emailKey)) {
+    final accounts = _read(prefs);
+    final key = email.trim().toLowerCase();
+    if (key.isEmpty || password.isEmpty || accounts.containsKey(key)) {
       return null;
     }
-
-    users.add('$emailKey|$password');
-    await prefs.setStringList(_userListKey, users);
-    await prefs.setBool('isGuest', false);
-
-    final user = User(name: name, email: emailKey);
-
+    final user = User(name: name, email: key);
+    accounts[key] = await LocalPassword.encode(password);
     await saveUserProfile(user);
+    await _save(prefs, accounts);
     return user;
   }
 
   Future<User?> login(String email, String password) async {
     final prefs = await SharedPreferences.getInstance();
-    final users = prefs.getStringList(_userListKey) ?? [];
-    final emailKey = email.toLowerCase();
-
-    final user = users.firstWhere(
-      (u) => u.split('|')[0] == emailKey && u.split('|')[1] == password,
-      orElse: () => '',
-    );
-
-    if (user.isNotEmpty) {
-      await prefs.setString(_loggedInUserKey, emailKey);
-      await prefs.setBool('isGuest', false);
-
-      final userProfile = await getUserProfile(emailKey);
-      return userProfile;
+    final key = email.trim().toLowerCase();
+    final encoded = _read(prefs)[key];
+    if (encoded == null || !await LocalPassword.matches(password, encoded)) {
+      return null;
     }
-    return null;
+    final profile = await getUserProfile(key);
+    if (profile == null) return null;
+    await prefs.remove('isGuest');
+    if (!await prefs.setString(_session, key)) {
+      throw StateError('Oturum açılamadı.');
+    }
+    return profile;
   }
 
   Future<void> saveUserProfile(User user) async {
@@ -74,34 +98,35 @@ class UserService {
 
   Future<String?> getLoggedInUser() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_loggedInUserKey);
+    final key = prefs.getString(_session);
+    return _read(prefs).containsKey(key) ? key : null;
   }
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_loggedInUserKey);
-    await prefs.remove('isGuest');
-  }
-
-  Future<bool> updatePassword(String email, String newPassword) async {
-    final prefs = await SharedPreferences.getInstance();
-    final users = prefs.getStringList(_userListKey) ?? [];
-    final emailKey = email.toLowerCase();
-    final index = users.indexWhere((u) => u.split('|')[0] == emailKey);
-
-    if (index != -1) {
-      users[index] = '$emailKey|$newPassword';
-      await prefs.setStringList(_userListKey, users);
-      return true;
+    for (final key in [_session, 'isGuest']) {
+      if (prefs.containsKey(key) && !await prefs.remove(key)) {
+        throw StateError('Oturum kapatılamadı.');
+      }
     }
-    return false;
   }
 
-  Future<String> encodeUser(User user) async {
-    return json.encode(user.toJson());
-  }
-
-  Future<Map<String, dynamic>> decodeUser(String userJson) async {
-    return json.decode(userJson);
+  Future<bool> updatePassword(
+    String email,
+    String currentPassword,
+    String newPassword,
+  ) async {
+    final key = email.trim().toLowerCase();
+    if (newPassword.isEmpty || await getLoggedInUser() != key) return false;
+    final prefs = await SharedPreferences.getInstance();
+    final accounts = _read(prefs);
+    final encoded = accounts[key];
+    if (encoded == null ||
+        !await LocalPassword.matches(currentPassword, encoded)) {
+      return false;
+    }
+    accounts[key] = await LocalPassword.encode(newPassword);
+    await _save(prefs, accounts);
+    return true;
   }
 }

@@ -1,105 +1,24 @@
-# E-Commerce Flutter App
+# Flutter E-Commerce Demo
 
-A modern, modular, and scalable e-commerce application built with Flutter using the MVVM (Model-View-ViewModel) architecture.  
-This project demonstrates best practices in state management, code organization, and UI design for a cross-platform shopping experience.
+Browse the [Fake Store API](https://fakestoreapi.com/products) catalog, search by title or description, filter by category, and save favorites. Add items to a cart, apply a coupon, and review simulated orders on the profile screen.
 
----
+**Demo only.** Use fictional data. Checkout does not charge a card or send an order to a merchant. Local accounts do not provide server-side identity verification. Do not enter real payment details or reuse a password.
 
-## ✨ Features
+## Run locally
 
-- User registration & login
-- Product listing & details
-- Shopping cart management
-- Favorites (wishlist) functionality
-- Order history
-- Profile management & update
-- Local database with SQLite (via sqflite)
-- Responsive and modern UI
-- MVVM architecture with Provider
-
----
-
-## 📁 Project Structure
-
-```
-lib/
-  models/         # Data models (User, Product, Order, CartItem)
-  viewmodels/     # Business logic & state management (Provider)
-  services/       # Data access, API, and database helpers
-  views/          # UI screens, grouped by feature
-    cart/
-    favorites/
-    home/
-    product/
-    profile/
-    auth/
-    payment/
-    main_layout/
-    welcome/
-  main.dart       # App entry point
-```
-
----
-
-## 🛠️ Technologies & Packages
-
-- **Flutter** (3.x)
-- **Provider** (state management)
-- **sqflite** (local database)
-- **dio** (networking)
-- **google_fonts**, **carousel_slider**, **flutter_screenutil** (UI/UX)
-- **go_router** (navigation)
-- **intl** (localization/formatting)
-- See `pubspec.yaml` for the full list
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- [Flutter SDK](https://flutter.dev/docs/get-started/install)
-- Android Studio, VS Code, or any Flutter-compatible IDE
-
-### Installation
-
-1. **Clone the repository:**
-   ```sh
-   git clone https://github.com/yourusername/your-repo-name.git
-   cd your-repo-name
-   ```
-
-2. **Install dependencies:**
-   ```sh
-   flutter pub get
-   ```
-
-3. **Run the app:**
-   ```sh
-   flutter run
-   ```
-
-### Building APK
+Use Flutter with Dart 3.7 or a compatible newer Dart 3 release. Connect an Android device or start an emulator. The product catalog and remote images need internet access.
 
 ```sh
-flutter build apk --release
+git clone --branch develop https://github.com/BerkeKeklicek/e-ticaret-uygulamasi.git
+cd e-ticaret-uygulamasi
+flutter pub get
+flutter run
 ```
 
----
+No backend credentials are needed. Continue as a guest or register a local account, then sign in. To try a discount, add at least $20 of products and select `KUPON10` at checkout.
 
-## 🧩 Architecture
+## Screenshots
 
-This project uses the **MVVM** pattern:
-
-- **Model:** Data classes (e.g., `Product`, `User`, `Order`)
-- **ViewModel:** Business logic, state, and data manipulation (Provider)
-- **View:** UI screens, separated by feature in `views/`
-
-All business logic and data access are handled in the `viewmodels/` and `services/` layers, keeping UI code clean and maintainable.
-
----
-
-## 📸 Screenshots
 
 | Home Screen                | Cart Screen                |
 |----------------------------|----------------------------|
@@ -109,24 +28,34 @@ All business logic and data access are handled in the `viewmodels/` and `service
 |------------------------------|-------------------------------|
 | ![Payment](screenshots/payment.png) | ![Profile](screenshots/profile.png) |
 
----
+## How the app works
 
-## 🤝 Contributing
+| Location | Responsibility |
+| --- | --- |
+| `lib/main.dart` | Restore the session and recreate scoped providers when the account changes |
+| `lib/views/` | Flutter screens, forms and navigation |
+| `lib/viewmodels/` | Provider and ChangeNotifier state, search, filters and cart actions |
+| `lib/services/product_service.dart` | Dio requests to Fake Store API |
+| `lib/services/shop_store.dart` | Queue writes and save the cart and order history together |
+| `lib/services/user_service.dart` | Local profiles, account migration and session lifecycle |
+| `lib/models/` | Product, cart item, order and user data |
 
-Contributions are welcome!  
-Feel free to open issues or submit pull requests for improvements, bug fixes, or new features.
+### Local data and upgrades
 
----
+- SharedPreferences holds local demo data. Each account has its own cart, favorites and orders. Guest sessions on the same installation share a guest profile for shopping data.
+- Local passwords are checked against salted PBKDF2-HMAC-SHA256 values. The first launch converts old password records before removing the legacy list. This may take a moment. Profile and order data remain readable on the device.
+- The old shared shopping keys have no reliable owner. They are left untouched and are not assigned to any account. Data does not sync across devices.
+- Checkout updates a single local snapshot. SharedPreferences does not guarantee durable transactions. This sample is unsuitable for real purchases.
 
-## 📄 License
+## Verification
 
-This project is licensed under the MIT License.  
-See the [LICENSE](LICENSE) file for details.
+```sh
+flutter analyze
+flutter test
+```
 
----
+The tests use in-memory preferences and no live API. For a manual check, add two items, check out, then open Profile. The order should retain both items while the cart is empty. Sign out, create a second account and confirm the first account's orders are absent.
 
-## 📬 Contact
+## License
 
-For questions or feedback, please open an issue or contact [berkethe@gmail.com](berkethe@gmail.com)
-
----
+[MIT](LICENSE)

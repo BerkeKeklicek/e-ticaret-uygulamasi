@@ -68,14 +68,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer3<ProductViewModel, CartViewModel, FavoritesViewModel>(
-      builder: (
-        context,
-        productViewModel,
-        cartViewModel,
-        favoritesViewModel,
-        child,
-      ) {
+    return Consumer<ProductViewModel>(
+      builder: (context, productViewModel, child) {
         return SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,10 +80,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
               _buildCampaignSlider(),
 
-              _buildProductList(
-                productViewModel,
-                cartViewModel,
-                favoritesViewModel,
+              Consumer<FavoritesViewModel>(
+                builder:
+                    (context, favorites, _) => _buildProductList(
+                      productViewModel,
+                      context.read<CartViewModel>(),
+                      favorites,
+                    ),
               ),
             ],
           ),
@@ -441,8 +438,19 @@ class _HomeScreenState extends State<HomeScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
-                          cartViewModel.addToCart(product.toJson());
+                        onPressed: () async {
+                          final saved = await cartViewModel.addToCart(
+                            product.toJson(),
+                          );
+                          if (!mounted) return;
+                          if (!saved) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Ürün sepete eklenemedi.'),
+                              ),
+                            );
+                            return;
+                          }
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: const Text('Ürün sepete eklendi!'),

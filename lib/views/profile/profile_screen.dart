@@ -3,12 +3,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
-import 'package:eticaret/views/auth/login_screen.dart';
 import 'package:eticaret/views/profile/update_profile_overlay.dart';
-import 'dart:convert';
 import '../../viewmodels/profile_viewmodel.dart';
+import '../../viewmodels/auth_viewmodel.dart';
+import '../../viewmodels/order_viewmodel.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -18,69 +17,19 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class ProfileScreenState extends State<ProfileScreen> {
-  List<Map<String, dynamic>> _orderHistory = [];
   bool _isOrderHistoryExpanded = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadOrderHistory();
-  }
-
-  Future<void> _loadOrderHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? orderHistoryJson = prefs.getString('orderHistory');
-    if (orderHistoryJson != null) {
-      _orderHistory =
-          (json.decode(orderHistoryJson) as List)
-              .map((e) => e as Map<String, dynamic>)
-              .toList();
-    } else {
-      _orderHistory = [];
-    }
-  }
-
   void refreshProfileData() {
-    _loadOrderHistory();
+    if (mounted) context.read<ProfileViewModel>().loadUserProfile();
   }
 
   Future<void> _logout() async {
-    final profileViewModel = context.read<ProfileViewModel>();
-
-    await profileViewModel.logout();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(
-                Icons.check_circle_outline,
-                color: Colors.white,
-                size: 20.sp,
-              ),
-              SizedBox(width: 8.w),
-              Text(
-                'Çıkış başarılı!',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 14.sp,
-                ),
-              ),
-            ],
-          ),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          backgroundColor: Colors.green,
-        ),
-      );
-      Future.delayed(const Duration(seconds: 2), () {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-          (Route<dynamic> route) => false,
-        );
-      });
+    final auth = context.read<AuthViewModel>();
+    await auth.logout();
+    if (mounted && auth.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(auth.error!)));
     }
   }
 
@@ -96,13 +45,9 @@ class ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> saveOrderHistory(List<Map<String, dynamic>> orders) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('orderHistory', json.encode(orders));
-  }
-
   @override
   Widget build(BuildContext context) {
+    final history = context.watch<OrderViewModel>().orders;
     return Consumer<ProfileViewModel>(
       builder: (context, profileViewModel, child) {
         return SingleChildScrollView(
@@ -167,7 +112,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ),
                       SizedBox(height: 10.h),
-                      _orderHistory.isEmpty
+                      history.isEmpty
                           ? Text(
                             'Henüz bir siparişiniz bulunmamaktadır.',
                             style: GoogleFonts.poppins(
@@ -180,13 +125,11 @@ class ProfileScreenState extends State<ProfileScreen> {
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount:
                                 _isOrderHistoryExpanded
-                                    ? _orderHistory.length
-                                    : (_orderHistory.length > 2
-                                        ? 2
-                                        : _orderHistory.length),
+                                    ? history.length
+                                    : (history.length > 2 ? 2 : history.length),
                             itemBuilder: (context, index) {
-                              final order = _orderHistory[index];
-                              final orderDate = DateTime.parse(order['date']);
+                              final order = history[index];
+                              final orderDate = order.orderDate;
                               return Card(
                                 margin: EdgeInsets.symmetric(vertical: 5.h),
                                 elevation: 2,
@@ -199,14 +142,14 @@ class ProfileScreenState extends State<ProfileScreen> {
                                     color: Color(0xFF6D5DF6),
                                   ),
                                   title: Text(
-                                    'Sipariş ID: #${order['orderId'].substring(order['orderId'].length - 6)}',
+                                    'Sipariş ID: #${order.id}',
                                     style: GoogleFonts.poppins(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16.sp,
                                     ),
                                   ),
                                   subtitle: Text(
-                                    'Tarih: ${orderDate.day.toString().padLeft(2, '0')}.${orderDate.month.toString().padLeft(2, '0')}.${orderDate.year} - Toplam: \$${order['totalPrice']}',
+                                    'Tarih: ${orderDate.day.toString().padLeft(2, '0')}.${orderDate.month.toString().padLeft(2, '0')}.${orderDate.year} - Toplam: \$${order.totalAmount.toStringAsFixed(2)}',
                                     style: GoogleFonts.poppins(
                                       fontSize: 14.sp,
                                       color: Colors.grey[700],
@@ -222,9 +165,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children:
-                                            (order['items'] as List<dynamic>).map<
-                                              Widget
-                                            >((item) {
+                                            order.items.map<Widget>((item) {
                                               return Padding(
                                                 padding: EdgeInsets.symmetric(
                                                   vertical: 4.h,
@@ -239,7 +180,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                                                             8.r,
                                                           ),
                                                       child: Image.network(
-                                                        item['image'],
+                                                        item.image,
                                                         width: 50.w,
                                                         height: 50.h,
                                                         fit: BoxFit.cover,
@@ -274,7 +215,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                                                                 .start,
                                                         children: [
                                                           Text(
-                                                            item['title'],
+                                                            item.title,
                                                             style:
                                                                 GoogleFonts.poppins(
                                                                   fontWeight:
@@ -289,7 +230,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                                                                     .ellipsis,
                                                           ),
                                                           Text(
-                                                            'Adet: ${item['quantity']} x \$${item['priceAtPurchase']}',
+                                                            'Adet: ${item.quantity} x \$${item.price.toStringAsFixed(2)}',
                                                             style: GoogleFonts.poppins(
                                                               fontSize: 12.sp,
                                                               color:
@@ -311,7 +252,7 @@ class ProfileScreenState extends State<ProfileScreen> {
                               );
                             },
                           ),
-                      if (_orderHistory.length > 2)
+                      if (history.length > 2)
                         TextButton(
                           onPressed: () {
                             setState(() {
@@ -338,7 +279,8 @@ class ProfileScreenState extends State<ProfileScreen> {
                 constraints: BoxConstraints(minHeight: 55.h, maxHeight: 70.h),
                 child: ElevatedButton(
                   onPressed:
-                      profileViewModel.isLoading
+                      profileViewModel.isLoading ||
+                              profileViewModel.currentUser == null
                           ? null
                           : _showUpdateProfileOverlay,
                   style: ElevatedButton.styleFrom(

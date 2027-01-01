@@ -3,7 +3,8 @@ import '../models/product.dart';
 import '../services/product_service.dart';
 
 class ProductViewModel extends ChangeNotifier {
-  final ProductService _productService = ProductService();
+  final ProductService _productService;
+  bool _disposed = false;
   List<Product> _products = [];
   List<Product> _filteredProducts = [];
   Product? _selectedProduct;
@@ -12,40 +13,39 @@ class ProductViewModel extends ChangeNotifier {
   String _searchQuery = '';
   String _selectedCategory = '';
 
-  List<Product> get products => _products;
-  List<Product> get filteredProducts => _filteredProducts;
+  List<Product> get products => List.unmodifiable(_products);
+  List<Product> get filteredProducts => List.unmodifiable(_filteredProducts);
   Product? get selectedProduct => _selectedProduct;
   bool get isLoading => _isLoading;
   String? get error => _error;
   String get searchQuery => _searchQuery;
   String get selectedCategory => _selectedCategory;
 
-  ProductViewModel() {
+  ProductViewModel({ProductService? service})
+    : _productService = service ?? ProductService() {
     loadProducts();
   }
 
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void _setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
   Future<void> loadProducts() async {
-    _setLoading(true);
-    _setError(null);
+    if (_isLoading || _disposed) return;
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
     try {
-      final products = await _productService.getProducts();
-      _products = products;
+      _products = await _productService.getProducts();
       _applyFilters();
-    } catch (e) {
-      _setError('Ürünler yüklenirken hata oluştu: $e');
+    } catch (_) {
+      _error = 'Ürünler yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.';
     } finally {
-      _setLoading(false);
+      _isLoading = false;
+      if (!_disposed) notifyListeners();
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   void setSelectedProduct(Product product) {
@@ -81,8 +81,7 @@ class ProductViewModel extends ChangeNotifier {
 
           return matchesSearch && matchesCategory;
         }).toList();
-
-    notifyListeners();
+    if (!_isLoading && !_disposed) notifyListeners();
   }
 
   List<String> get categories {

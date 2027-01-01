@@ -1,99 +1,76 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
+
 import '../models/product.dart';
 
 class FavoritesViewModel extends ChangeNotifier {
-  List<Product> _favorites = [];
-  bool _isLoading = false;
+  FavoritesViewModel(String owner) : _key = 'favorites.v1:$owner' {
+    loadFavorites();
+  }
+
+  final String _key;
+  List<Product> _favorites = const [];
+  bool _disposed = false;
+  bool _loading = true;
+  bool _ready = false;
   String? _error;
+  Future<void> _pending = Future.value();
 
   List<Product> get favorites => _favorites;
-  bool get isLoading => _isLoading;
+  bool get isLoading => _loading;
   String? get error => _error;
   bool get isEmpty => _favorites.isEmpty;
   int get count => _favorites.length;
 
-  FavoritesViewModel() {
-    loadFavorites();
-  }
+  bool isFavorite(int id) => _favorites.any((item) => item.id == id);
 
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void _setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  Future<void> loadFavorites() async {
-    _setLoading(true);
-    _setError(null);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final String? favoritesJson = prefs.getString('favorites');
-
-      if (favoritesJson != null) {
-        final List<dynamic> jsonList = json.decode(favoritesJson);
-        _favorites = jsonList.map((json) => Product.fromJson(json)).toList();
-      } else {
-        _favorites = [];
+  Future<void> _queue(Future<void> Function(SharedPreferences) task) {
+    return _pending = _pending.then((_) async {
+      try {
+        await task(await SharedPreferences.getInstance());
+        _error = null;
+      } catch (_) {
+        _error = 'Favoriler güncellenemedi. Tekrar deneyin.';
+      } finally {
+        _loading = false;
+        if (!_disposed) notifyListeners();
       }
-    } catch (e) {
-      _setError('Favoriler yüklenirken hata oluştu: $e');
-    } finally {
-      _setLoading(false);
-    }
+    });
   }
 
-  Future<void> addToFavorites(Product product) async {
-    try {
-      _setError(null);
+  Future<void> loadFavorites() => _queue((prefs) async {
+    _ready = false;
+    await prefs.reload();
+    final data = jsonDecode(prefs.getString(_key) ?? '[]') as List;
+    _favorites = List.unmodifiable(data.map((e) => Product.fromJson(e)));
+    _ready = true;
+  });
 
-      if (!_favorites.any((item) => item.id == product.id)) {
-        final favoriteProduct = product.copyWith(isFavorite: true);
-        _favorites.add(favoriteProduct);
-        await _saveFavorites();
-      }
-    } catch (e) {
-      _setError('Favorilere eklenirken hata oluştu: $e');
-    }
-  }
+  Future<void> _save(void Function(List<Product>) change) =>
+      _queue((prefs) async {
+        if (!_ready) throw StateError('Favoriler yüklenemedi.');
+        final next = [..._favorites];
+        change(next);
+        if (!await prefs.setString(_key, jsonEncode(next))) {
+          throw StateError('Kayıt başarısız.');
+        }
+        _favorites = List.unmodifiable(next);
+      });
 
-  Future<void> removeFromFavorites(int productId) async {
-    try {
-      _setError(null);
+  Future<void> addToFavorites(Product product) => _save((next) {
+    if (!isFavorite(product.id)) next.add(product.copyWith(isFavorite: true));
+  });
 
-      _favorites.removeWhere((item) => item.id == productId);
-      await _saveFavorites();
-    } catch (e) {
-      _setError('Favorilerden kaldırılırken hata oluştu: $e');
-    }
-  }
+  Future<void> removeFromFavorites(int productId) =>
+      _save((next) => next.removeWhere((item) => item.id == productId));
 
-  Future<void> clearFavorites() async {
-    try {
-      _setError(null);
+  Future<void> clearFavorites() => _save((next) => next.clear());
 
-      _favorites.clear();
-      await _saveFavorites();
-    } catch (e) {
-      _setError('Favoriler temizlenirken hata oluştu: $e');
-    }
-  }
-
-  bool isFavorite(int productId) {
-    return _favorites.any((item) => item.id == productId);
-  }
-
-  Future<void> _saveFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-    final favoritesJson = json.encode(
-      _favorites.map((item) => item.toJson()).toList(),
-    );
-    await prefs.setString('favorites', favoritesJson);
-    notifyListeners();
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

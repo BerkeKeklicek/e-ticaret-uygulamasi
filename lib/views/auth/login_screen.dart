@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'register_screen.dart';
-import '../main_layout/main_layout_screen.dart';
 import '../welcome/welcome_screen.dart';
 import '../../viewmodels/auth_viewmodel.dart';
 
@@ -41,27 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
       sifreController.text,
     );
 
-    if (authViewModel.error == null && authViewModel.isLoggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Giriş başarılı! Ana sayfaya yönlendiriliyorsunuz.',
-          ),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          backgroundColor: Colors.green,
-        ),
-      );
-      Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
-            (Route<dynamic> route) => false,
-          );
-        }
-      });
-    } else if (authViewModel.error != null) {
+    if (mounted && authViewModel.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(authViewModel.error!),

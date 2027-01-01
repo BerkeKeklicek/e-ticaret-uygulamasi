@@ -1,18 +1,12 @@
-// ignore_for_file: unused_import
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:provider/provider.dart';
-import 'package:flutter/foundation.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:eticaret/views/auth/register_screen.dart';
-import 'package:eticaret/views/auth/login_screen.dart';
-import 'package:eticaret/views/main_layout/main_layout_screen.dart';
-import 'package:eticaret/views/welcome/welcome_screen.dart';
-import 'package:eticaret/services/user_service.dart';
+import 'services/shop_store.dart';
+import 'views/main_layout/main_layout_screen.dart';
+import 'views/welcome/welcome_screen.dart';
 import 'viewmodels/auth_viewmodel.dart';
 import 'viewmodels/cart_viewmodel.dart';
 import 'viewmodels/product_viewmodel.dart';
@@ -20,72 +14,86 @@ import 'viewmodels/favorites_viewmodel.dart';
 import 'viewmodels/profile_viewmodel.dart';
 import 'viewmodels/order_viewmodel.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-
-  if (!kIsWeb) {
-    try {
-      sqfliteFfiInit();
-      databaseFactory = databaseFactoryFfi;
-    } catch (e) {
-      // ignore: avoid_print
-      print('SQLite başlatılamadı: $e');
-    }
-  }
-
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthViewModel()),
-        ChangeNotifierProvider(create: (_) => CartViewModel()),
-        ChangeNotifierProvider(create: (_) => ProductViewModel()),
-        ChangeNotifierProvider(create: (_) => FavoritesViewModel()),
-        ChangeNotifierProvider(create: (_) => ProfileViewModel()),
-        ChangeNotifierProvider(create: (_) => OrderViewModel()),
-      ],
-      child: const MyApp(),
-    ),
-  );
+  runApp(const Bootstrap());
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+class Bootstrap extends StatefulWidget {
+  const Bootstrap({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  State<Bootstrap> createState() => _BootstrapState();
 }
 
-class _MyAppState extends State<MyApp> {
-  Widget _initialScreen = const Center(
-    child: CircularProgressIndicator(color: Color(0xFF6D5DF6)),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _checkInitialScreen();
-  }
-
-  Future<void> _checkInitialScreen() async {
+class _BootstrapState extends State<Bootstrap> {
+  Future<AuthViewModel> _start() async {
     final prefs = await SharedPreferences.getInstance();
-    final bool hasLaunchedBefore = prefs.getBool('hasLaunchedBefore') ?? false;
-    final bool isGuest = prefs.getBool('isGuest') ?? false;
-    final userService = UserService();
-    final loggedInUser = await userService.getLoggedInUser();
-
-    setState(() {
-      if (!hasLaunchedBefore) {
-        _initialScreen = const WelcomeScreen();
-        prefs.setBool('hasLaunchedBefore', true);
-      } else {
-        if (loggedInUser != null || isGuest) {
-          _initialScreen = const MainLayoutScreen();
-        } else {
-          _initialScreen = const WelcomeScreen();
-        }
-      }
-    });
+    await prefs.reload();
+    final auth = AuthViewModel();
+    await auth.restore();
+    return auth;
   }
+
+  late Future<AuthViewModel> _session = _start();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<AuthViewModel>(
+    future: _session,
+    builder: (context, snapshot) {
+      if (!snapshot.hasData) {
+        return MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child:
+                  snapshot.hasError
+                      ? TextButton(
+                        onPressed: () => setState(() => _session = _start()),
+                        child: const Text('Oturum yüklenemedi. Tekrar dene'),
+                      )
+                      : const CircularProgressIndicator(),
+            ),
+          ),
+        );
+      }
+      return ChangeNotifierProvider.value(
+        value: snapshot.requireData,
+        child: const SessionRoot(),
+      );
+    },
+  );
+}
+
+class SessionRoot extends StatelessWidget {
+  const SessionRoot({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final owner = context.select<AuthViewModel, String?>((auth) => auth.owner);
+    if (owner == null) return const MyApp();
+    // Replace the navigator and all account-specific models together.
+    return MultiProvider(
+      key: ValueKey(owner),
+      providers: [
+        ChangeNotifierProvider(create: (_) => ShopStore(owner)),
+        ChangeNotifierProvider(
+          create: (context) => CartViewModel(context.read<ShopStore>()),
+        ),
+        ChangeNotifierProvider(
+          create: (context) => OrderViewModel(context.read<ShopStore>()),
+        ),
+        ChangeNotifierProvider(create: (_) => ProductViewModel()),
+        ChangeNotifierProvider(create: (_) => FavoritesViewModel(owner)),
+        ChangeNotifierProvider(create: (_) => ProfileViewModel()),
+      ],
+      child: const MyApp(signedIn: true),
+    );
+  }
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key, this.signedIn = false});
+  final bool signedIn;
 
   @override
   Widget build(BuildContext context) {
@@ -140,10 +148,9 @@ class _MyAppState extends State<MyApp> {
               ),
             ),
           ),
-          home: _initialScreen,
+          home: signedIn ? const MainLayoutScreen() : const WelcomeScreen(),
         );
       },
-      child: _initialScreen,
     );
   }
 }

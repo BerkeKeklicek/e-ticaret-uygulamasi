@@ -257,16 +257,23 @@ class _ProductDetailsOverlayState extends State<ProductDetailsOverlay> {
             width: double.infinity,
             height: 50.h,
             child: ElevatedButton(
-              onPressed: () {
-                for (int i = 0; i < selectedQuantity; i++) {
-                  cartViewModel.addToCart(widget.product);
+              onPressed: () async {
+                final amount = selectedQuantity;
+                final saved = await cartViewModel.addToCart(
+                  widget.product,
+                  quantity: amount,
+                );
+                if (!context.mounted) return;
+                if (!saved) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Ürün sepete eklenemedi.')),
+                  );
+                  return;
                 }
 
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(
-                      '$selectedQuantity adet ürün sepete eklendi!',
-                    ),
+                    content: Text('$amount adet ürün sepete eklendi!'),
                     backgroundColor: Colors.green,
                     duration: const Duration(seconds: 2),
                   ),

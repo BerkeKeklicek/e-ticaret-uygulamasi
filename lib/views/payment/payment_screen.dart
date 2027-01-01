@@ -474,19 +474,32 @@ class _PaymentScreenState extends State<PaymentScreen> {
     OrderViewModel orderViewModel,
     double total,
   ) async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isProcessing ||
+        cartViewModel.isEmpty ||
+        !_formKey.currentState!.validate()) {
+      return;
+    }
 
     setState(() => _isProcessing = true);
 
     try {
-      await orderViewModel.createOrder(
+      final saved = await orderViewModel.createOrder(
         items: cartViewModel.cartItems,
         totalAmount: total,
         shippingAddress: _addressController.text,
         paymentMethod: _selectedPaymentMethod,
       );
 
-      cartViewModel.clearCart();
+      if (!saved) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Sipariş kaydedilemedi. Sepetinizi kontrol edin.'),
+            ),
+          );
+        }
+        return;
+      }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -500,11 +513,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
         widget.onOrderCompleted?.call();
         Navigator.of(context).pop();
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ödeme işlemi başarısız: $e'),
+            content: const Text('Ödeme tamamlanamadı. Tekrar deneyin.'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),

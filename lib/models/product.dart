@@ -22,6 +22,8 @@ class Product {
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
+    final rating = json['rating'];
+    final rate = rating is Map ? rating['rate'] : rating;
     return Product(
       id: json['id'] ?? 0,
       title: json['title'] ?? '',
@@ -29,8 +31,8 @@ class Product {
       price: (json['price'] ?? 0).toDouble(),
       image: json['image'] ?? '',
       category: json['category'] ?? '',
-      rating: (json['rating'] ?? 0).toDouble(),
-      stock: json['stock'] ?? 0,
+      rating: rate is num ? rate.toDouble() : 0,
+      stock: (json['stock'] as num?)?.toInt() ?? 0,
       isFavorite: json['isFavorite'] ?? false,
     );
   }

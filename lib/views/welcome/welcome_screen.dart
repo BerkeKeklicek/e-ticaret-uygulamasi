@@ -3,10 +3,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'package:eticaret/views/auth/register_screen.dart';
 import 'package:eticaret/views/auth/login_screen.dart';
-import 'package:eticaret/views/main_layout/main_layout_screen.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
@@ -161,16 +161,13 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                       child: ElevatedButton(
                         onPressed: () async {
-                          final prefs = await SharedPreferences.getInstance();
-                          await prefs.setBool('isLoggedIn', false);
-                          await prefs.setBool('isGuest', true);
-                          Navigator.pushAndRemoveUntil(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const MainLayoutScreen(),
-                            ),
-                            (Route<dynamic> route) => false,
-                          );
+                          final auth = context.read<AuthViewModel>();
+                          await auth.enterGuest();
+                          if (context.mounted && auth.error != null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(auth.error!)),
+                            );
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.grey.shade600,

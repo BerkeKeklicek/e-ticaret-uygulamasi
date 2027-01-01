@@ -292,6 +292,9 @@ class _UpdateProfileOverlayState extends State<UpdateProfileOverlay> {
         address: _addressController.text,
       );
 
+      if (profileViewModel.error != null) {
+        throw StateError('Profil kaydedilemedi.');
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -462,8 +462,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             sifreController.text,
                                           );
 
-                                          if (authViewModel.error == null &&
-                                              authViewModel.isLoggedIn) {
+                                          if (!context.mounted) return;
+                                          if (authViewModel.error == null) {
                                             ScaffoldMessenger.of(
                                               context,
                                             ).showSnackBar(
@@ -483,6 +483,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             Future.delayed(
                                               const Duration(seconds: 2),
                                               () {
+                                                if (!context.mounted) return;
                                                 Navigator.pushReplacement(
                                                   context,
                                                   MaterialPageRoute(

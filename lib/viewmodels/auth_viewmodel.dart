@@ -4,97 +4,70 @@ import '../models/user.dart';
 import '../services/user_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
-  final UserService _userService = UserService();
-  User? _currentUser;
-  bool _isLoading = false;
+  final UserService _service = UserService();
+  User? _user;
+  bool _guest = false;
+  bool _busy = false;
   String? _error;
-  bool _isLoggedIn = false;
 
-  User? get currentUser => _currentUser;
-  bool get isLoading => _isLoading;
+  User? get currentUser => _user;
+  bool get isLoading => _busy;
+  bool get isLoggedIn => _user != null;
   String? get error => _error;
-  bool get isLoggedIn => _isLoggedIn;
+  String? get owner =>
+      _user == null ? (_guest ? 'guest' : null) : 'account:${_user!.email}';
 
-  AuthViewModel() {
-    checkLoginStatus();
-  }
-
-  void _setLoading(bool loading) {
-    _isLoading = loading;
-    notifyListeners();
-  }
-
-  void _setError(String? error) {
-    _error = error;
-    notifyListeners();
-  }
-
-  Future<void> checkLoginStatus() async {
+  Future<void> restore() async {
+    await _service.migrate();
+    final key = await _service.getLoggedInUser();
+    _user = key == null ? null : await _service.getUserProfile(key);
     final prefs = await SharedPreferences.getInstance();
-    final userJson = prefs.getString('user');
-    if (userJson != null) {
-      _currentUser = User.fromJson(
-        Map<String, dynamic>.from(await _userService.decodeUser(userJson)),
-      );
-      _isLoggedIn = true;
-    } else {
-      _currentUser = null;
-      _isLoggedIn = false;
-    }
+    _guest = _user == null && (prefs.getBool('isGuest') ?? false);
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) return;
+    _busy = true;
+    _error = null;
     notifyListeners();
-  }
-
-  Future<void> login(String email, String password) async {
-    _setLoading(true);
-    _setError(null);
     try {
-      final user = await _userService.login(email, password);
-      if (user != null) {
-        _currentUser = user;
-        _isLoggedIn = true;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user', await _userService.encodeUser(user));
-      } else {
-        _setError('Giriş başarısız.');
-      }
-    } catch (e) {
-      _setError('Giriş sırasında hata oluştu: $e');
+      await action();
+    } catch (_) {
+      _error = 'İşlem tamamlanamadı. Lütfen tekrar deneyin.';
     } finally {
-      _setLoading(false);
+      _busy = false;
+      notifyListeners();
     }
   }
 
-  Future<void> register(String name, String email, String password) async {
-    _setLoading(true);
-    _setError(null);
-    try {
-      final user = await _userService.register(name, email, password);
-      if (user != null) {
-        _currentUser = user;
-        _isLoggedIn = true;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user', await _userService.encodeUser(user));
-      } else {
-        _setError('Kayıt başarısız.');
-      }
-    } catch (e) {
-      _setError('Kayıt sırasında hata oluştu: $e');
-    } finally {
-      _setLoading(false);
+  Future<void> login(String email, String password) => _run(() async {
+    final user = await _service.login(email, password);
+    if (user == null) {
+      _error = 'E-posta veya şifre hatalı.';
+      return;
     }
-  }
+    _user = user;
+    _guest = false;
+  });
 
-  Future<void> logout() async {
-    _setLoading(true);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('user');
-      _currentUser = null;
-      _isLoggedIn = false;
-    } catch (e) {
-      _setError('Çıkış sırasında hata oluştu: $e');
-    } finally {
-      _setLoading(false);
-    }
-  }
+  Future<void> register(String name, String email, String password) =>
+      _run(() async {
+        if (await _service.register(name, email, password) == null) {
+          _error = 'Kayıt yapılamadı. E-posta adresini kontrol edin.';
+        }
+      });
+
+  Future<void> enterGuest() => _run(() async {
+    await _service.logout();
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setBool('isGuest', true)) throw StateError('Misafir');
+    _user = null;
+    _guest = true;
+  });
+
+  Future<void> logout() => _run(() async {
+    await _service.logout();
+    _user = null;
+    _guest = false;
+  });
 }

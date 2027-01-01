@@ -3,7 +3,15 @@ class CartItem {
   final String title;
   final double price;
   final String image;
-  int quantity;
+  final int quantity;
+
+  CartItem withQuantity(int value) => CartItem(
+    id: id,
+    title: title,
+    price: price,
+    image: image,
+    quantity: value,
+  );
 
   CartItem({
     required this.id,
